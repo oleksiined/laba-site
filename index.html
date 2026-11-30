@@ -12657,7 +12657,8 @@ async function submitOrder() {
   // Store for confirm page
   const _snapSamples = (NS.samples && NS.samples.length) ? NS.samples.map(s=>({...s}))
                      : (NC_S.samples && NC_S.samples.length) ? NC_S.samples.map(s=>({...s})) : [];
-  window._ncfOrder = { num: orderNum, email: clientEmail, total: grand, date: `${dd}.${mm}.20${yy}`, samples: _snapSamples };
+  window._ncfOrder = { num: orderNum, email: clientEmail, total: grand, date: `${dd}.${mm}.20${yy}`, samples: _snapSamples,
+    client: ((NCO.payerType === 'legal' || NCO.payerType === 'fop') && NCO.legal.company ? NCO.legal.company : clientName) || '' };
   // Store contact data in NCO.person so invoice PDF can read it for individual payers
   if (NCO.payerType !== 'legal' && NCO.payerType !== 'fop') {
     NCO.person.name  = clientName;
@@ -13717,7 +13718,7 @@ function ncf_downloadAct() {
 // ══════════════════════════════════════════
 function ncf_printLabels() {
   const o = window._ncfOrder || {};
-  const orderNum = o.num || 'L26000000';
+  const orderNum = o.num || '';
 
   // ── Collect samples ──────────────────────────────────────────────────────
   let samples = [];
@@ -13733,18 +13734,7 @@ function ncf_printLabels() {
 
   if (!samples.length) { toast('Немає зразків для друку етикеток'); return; }
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
-  const MAT_NAMES = { soil:'Ґрунт', water:'Вода', fertilizer:'Добрива', seeds:'Насіння', grain:'Зерно', plants:'Рослини' };
-  const MAT_CODES = { soil:'SOIL', water:'WATER', fertilizer:'FERTILIZER', seeds:'SEEDS', grain:'GRAIN', plants:'PLANTS' };
-  const MAT_FIELDS = {
-    soil:       [{label:'Поле / місце',required:true},{label:'Глибина відбору',required:true},{label:'Попередник',required:true},{label:'Планова культура',required:true},{label:'Планова врожайність',required:true}],
-    fertilizer: [{label:'Назва продукту',required:true},{label:'Вид добрива',required:true},{label:'Партія',required:true},{label:'Виробник',required:false},{label:'Заявлений склад',required:false},{label:'Дата виробництва',required:false}],
-    water:      [{label:'Джерело',required:true},{label:'Точка відбору',required:true},{label:'Час відбору',required:true},{label:'Призначення',required:false}],
-    plants:     [{label:'Культура',required:true},{label:'Частина рослини',required:true},{label:'Фаза розвитку',required:true},{label:'Поле / місце',required:true},{label:'Сорт / гібрид',required:false},{label:'Симптоми',required:false},{label:'Обробки',required:false}],
-    seeds:      [{label:'Культура',required:true},{label:'Сорт / гібрид',required:false},{label:'Партія',required:true},{label:'Протруєння',required:true},{label:'Рік урожаю',required:false},{label:'Виробник',required:false},{label:'Протруйник',required:false}],
-    grain:      [{label:'Культура',required:true},{label:'Партія',required:true},{label:'Рік урожаю',required:true},{label:'Сорт / гібрид',required:false},{label:'Місце зберігання',required:false},{label:'Умови зберігання',required:false}],
-  };
-
+  // Правила полів етикеток (за матеріалами) живуть у labels.html; тут лише сирі дані зразків.
   function getPkgName(pkgId) {
     const pkg = (NS_CAT && NS_CAT.packages && NS_CAT.packages[pkgId]) ||
                 (NC_CATALOG && NC_CATALOG.packages && NC_CATALOG.packages[pkgId]);
@@ -13758,29 +13748,19 @@ function ncf_printLabels() {
     }).filter(Boolean);
   }
 
-  // ── Build LABA_LABEL_DATA samples ────────────────────────────────────────
-  const yy = new Date().getFullYear().toString().slice(2);
-  const labelSamples = samples.map((s, i) => {
-    const idx = i + 1;
-    const matId  = (s.materialId || s.material_id || 'soil').toLowerCase();
-    const sampleId = s.num || s.code || `S${yy}${String(idx).padStart(7,'0')}`;
+  // Сирі дані зразків: labels.html застосовує правила й нічого не вигадує (номери, матеріал).
+  const labelSamples = samples.map((s) => {
     const pkgName  = getPkgName(s.packageId) || s.packageName || '';
-    const addIds   = s.additionalIndicatorIds || [];
-    const addNames = getAddNames(addIds.length ? addIds : []);
-    // Also try pre-resolved additionals from order payload
+    const addNames = getAddNames(s.additionalIndicatorIds || []);
     const addExtra = Array.isArray(s.additionals) ? s.additionals.filter(n => typeof n === 'string' && !addNames.includes(n)) : [];
-    const allAdds  = [...addNames, ...addExtra];
     return {
-      material_code:    MAT_CODES[matId] || 'SOIL',
-      material:         MAT_NAMES[matId] || 'Ґрунт',
-      sample_id:        sampleId,
-      order_id:         orderNum,
+      material_id:        s.materialId || s.material_id || '',
+      sample_id:          s.num || s.code || '',
       client_sample_name: s.name || null,
-      sampling_date:    s.samplingDate || null,
-      fields:           (MAT_FIELDS[matId] || MAT_FIELDS.soil).map(f => ({...f, value: null})),
-      packages:         pkgName ? [pkgName] : [],
-      standalone_services: allAdds,
-      qr_data_url:      '',  // generated in labels.html
+      sampling_date:      s.samplingDate || null,
+      values:             { field_location: s.field || s.fieldName || '', depth: s.depth || s.horizon || '', crop: s.crop || '' },
+      packages:           pkgName ? [pkgName] : [],
+      standalone_services: [...addNames, ...addExtra],
     };
   });
 
@@ -13797,6 +13777,7 @@ function ncf_printLabels() {
   try {
     localStorage.setItem('laba_labels', JSON.stringify({
       orderNum,
+      client: o.client || '',
       samples: labelSamples,
       shipping,
     }));
