@@ -17119,7 +17119,7 @@ function initForLabsPage() {
     { text: 'Не знаєте, що саме потрібно? Оберіть мету дослідження — і я залишу лише потрібні пакети.',
       find: function(){ return document.getElementById('srvTaskContext'); } }
   ];
-  var idx = 0, bubble = null, target = null, done = false, timer = null, raf = 0;
+  var idx = 0, bubble = null, target = null, done = false, timer = null, raf = 0, adjusted = false;
   function visible(el){
     if (!el) return false;
     var r = el.getBoundingClientRect();
@@ -17159,8 +17159,16 @@ function initForLabsPage() {
       bubble.style.setProperty('--ay', Math.max(14, Math.min(h - 30, r.top + 22 - top)) + 'px');
     } else {
       side = 'below';
+      var need = r.bottom + 12 + h - (vh - 12);
+      if (need > 0 && !adjusted) {
+        adjusted = true;
+        var dy = Math.min(need, r.top - 80);
+        if (dy > 0) { window.scrollBy(0, dy); r = target.getBoundingClientRect(); }
+      }
       left = Math.max(12, Math.min(r.left + 16, vw - w - 12));
-      top = Math.max(12, Math.min(r.bottom + 12, vh - h - 12));
+      top = r.bottom + 12;
+      if (top + h > vh - 12 && r.top - h - 12 >= 12) top = r.top - h - 12;
+      top = Math.max(12, Math.min(top, vh - h - 12));
       bubble.style.setProperty('--ax', Math.max(14, Math.min(w - 30, r.left + 28 - left)) + 'px');
     }
     bubble.setAttribute('data-side', side);
@@ -17176,6 +17184,7 @@ function initForLabsPage() {
     idx = nextVisible(idx);
     if (idx < 0) { finish(false); return; }
     target = STEPS[idx].find();
+    adjusted = false;
     var r = target.getBoundingClientRect();
     if (r.top < 70 || r.bottom > window.innerHeight) target.scrollIntoView({block:'center'});
     target.classList.add('guide-target');
