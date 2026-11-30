@@ -17110,7 +17110,8 @@ function initForLabsPage() {
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
   function track(ev){ try { (window.dataLayer = window.dataLayer || []).push({event:ev}); } catch(e) {} }
-  if (get(KEY)) return;
+  var ALWAYS = /\.vercel\.app$/.test(location.hostname);
+  if (!ALWAYS && get(KEY)) return;
   var STEPS = [
     { text: 'Спочатку оберіть матеріал: ґрунт, вода, добрива, насіння, зерно чи рослини — покажу лише відповідні дослідження.',
       find: function(){ var g = document.querySelector('.mat-grid'); return g && g.closest('.srv-filter-block'); } },
@@ -17140,7 +17141,7 @@ function initForLabsPage() {
   }
   function finish(skipped){
     done = true;
-    put(KEY);
+    if (!ALWAYS) put(KEY);
     track(skipped ? 'guide_tour_skip' : 'guide_tour_done');
     clearBubble();
     clearInterval(timer);
