@@ -28,6 +28,15 @@
 .client-line{font-size:10.5px;line-height:13px;margin-top:1mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wide .write-line,.wide .write-choices{height:5.6mm}
 .wide .write-line.filled{min-height:5.6mm;height:auto}
+.wide .label{height:131mm}.wide .page{grid-auto-rows:131mm}
+.wide .first-page.strip-page{grid-template-rows:10mm 131mm 131mm}
+.shipping.strip{height:10mm;padding:1mm 3mm;display:block;font-size:9px;line-height:11px;overflow:hidden;border-radius:1.5mm}
+.shipping.strip .strip-l1{font-size:10px;line-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shipping.strip .strip-l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#41484d}
+.wide .write-line,.wide .write-choices{height:5mm}
+.wide .write-line.filled{min-height:5mm}
+.wide .facts.handwriting{row-gap:1.1mm}
+.wide .cut-line{margin-top:2.2mm;margin-bottom:2mm}
 </style>
 </head>
 <body class="wide">
@@ -265,6 +274,12 @@ window._LABA_RENDERER_SRC = `
   const s=config.shipping;
   if(!s)return null;
   if(['city','branch','recipient','phone'].some(k=>!String(s[k]??'').trim()))return null;
+  if(document.body.classList.contains('wide')){
+   const strip=el('aside','shipping strip');
+   const l1=el('div','strip-l1');l1.append(el('strong',null,'Куди надіслати зразки: Нова Пошта'),document.createTextNode(' · '+s.city+', відділення № '+s.branch));
+   strip.append(l1,el('div','strip-l2','Отримувач: '+s.recipient+' · Телефон: '+s.phone+' · Доставка — коштом відправника. Заповнену форму передайте разом зі зразком.'));
+   return strip;
+  }
   const block=el('aside','shipping');block.append(el('h2',null,'Куди надіслати зразки'));
   const details=el('div','shipping-details');
   const destination=el('div');destination.append(el('strong',null,'Нова Пошта'),el('div',null,s.city+', відділення № '+s.branch));
@@ -335,9 +350,9 @@ window._LABA_RENDERER_SRC = `
    current.forEach(s=>{
     const isFirst=pageNo===0;
     if(!page||count>=capacity){
-     pageNo++;const cls=pageNo===1&&hasShipping?'page first-page':'page';
+     pageNo++;const cls=pageNo===1&&hasShipping?(perPage===2?'page first-page strip-page':'page first-page'):'page';
      page=el('section',cls);page.setAttribute('aria-label','Аркуш '+pageNo);root.append(page);count=0;
-     capacity=pageNo===1&&hasShipping?perPage/2:perPage;
+     capacity=pageNo===1&&hasShipping&&perPage!==2?perPage/2:perPage;
      if(pageNo===1&&hasShipping)page.append(buildShipping());
     }
     page.append(buildLabel(s,config.samples.indexOf(s)+1,config.samples.length));count++;
