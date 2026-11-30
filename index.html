@@ -17105,7 +17105,7 @@ function initForLabsPage() {
 
 <script>
 (function(){
-  var SEEN='laba_hint_goals', OFF='laba_hints_off', IDLE_MS=8000, EMPTY_MS=1200;
+  var SEEN='laba_hint_goals', OFF='laba_hints_off', IDLE_MS=3000, EMPTY_MS=1200;
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
   function track(ev){ try { (window.dataLayer = window.dataLayer || []).push({event:ev}); } catch(e) {} }
