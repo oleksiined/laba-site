@@ -449,7 +449,7 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .srv-task-options{align-items:center}
 .srv-task-pill{white-space:nowrap}
 .srv-task-options:empty{display:none}
-.guide-target{position:relative;box-shadow:inset 0 0 0 2px var(--neon-dark);background-color:#f9ffeb;transition:box-shadow .2s,background-color .2s}
+.guide-target{box-shadow:inset 0 0 0 2px var(--neon-dark);background-color:#f9ffeb;transition:box-shadow .2s,background-color .2s}
 .guide-hint{position:fixed;z-index:1000;display:flex;gap:12px;align-items:flex-start;width:min(340px,calc(100vw - 24px));padding:14px;background:var(--white);border:1.5px solid var(--neon-dark);border-radius:14px;box-shadow:var(--shadow-lg);animation:guideIn .25s ease-out}
 .guide-hint::before{content:"";position:absolute;width:14px;height:14px;background:var(--white);transform:rotate(45deg)}
 .guide-hint[data-side="below"]::before{left:var(--ax,28px);top:-8px;border-left:1.5px solid var(--neon-dark);border-top:1.5px solid var(--neon-dark)}
@@ -17163,7 +17163,7 @@ function initForLabsPage() {
       if (need > 0 && !adjusted) {
         var dy = Math.min(need, r.top - 80), y0 = window.scrollY;
         if (dy > 0) {
-          window.scrollBy(0, dy);
+          window.scrollTo({top: y0 + dy, behavior: 'instant'});
           if (window.scrollY !== y0) { adjusted = true; r = target.getBoundingClientRect(); }
         }
       }
@@ -17188,7 +17188,7 @@ function initForLabsPage() {
     target = STEPS[idx].find();
     adjusted = false;
     var r = target.getBoundingClientRect();
-    if (r.top < 70 || r.bottom > window.innerHeight) target.scrollIntoView({block:'center'});
+    if (r.top < 70 || r.bottom > window.innerHeight) target.scrollIntoView({block:'center', behavior:'instant'});
     target.classList.add('guide-target');
     var last = nextVisible(idx + 1) < 0;
     bubble = document.createElement('div');
