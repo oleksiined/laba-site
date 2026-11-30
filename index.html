@@ -449,20 +449,21 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .srv-task-options{align-items:center}
 .srv-task-pill{white-space:nowrap}
 .srv-task-options:empty{display:none}
-.srv-task-context.guide-on{position:relative}
-.srv-task-context.guide-on .srv-task-pill{border-color:var(--neon-dark);animation:guidePulse 1.6s ease-in-out 3}
-@keyframes guidePulse{0%,100%{box-shadow:0 0 0 0 rgba(168,224,48,0)}50%{box-shadow:0 0 0 4px rgba(168,224,48,.35)}}
-.guide-hint{position:absolute;left:16px;top:calc(100% + 10px);z-index:60;display:flex;gap:12px;align-items:flex-start;width:min(360px,calc(100% - 32px));padding:14px;background:var(--white);border:1.5px solid var(--neon-dark);border-radius:14px;box-shadow:var(--shadow-lg);animation:guideIn .25s ease-out}
-.guide-hint::before{content:"";position:absolute;left:28px;top:-8px;width:14px;height:14px;background:var(--white);border-left:1.5px solid var(--neon-dark);border-top:1.5px solid var(--neon-dark);transform:rotate(45deg)}
+.guide-target{position:relative;box-shadow:inset 0 0 0 2px var(--neon-dark);background-color:#f9ffeb;transition:box-shadow .2s,background-color .2s}
+.guide-hint{position:fixed;z-index:1000;display:flex;gap:12px;align-items:flex-start;width:min(340px,calc(100vw - 24px));padding:14px;background:var(--white);border:1.5px solid var(--neon-dark);border-radius:14px;box-shadow:var(--shadow-lg);animation:guideIn .25s ease-out}
+.guide-hint::before{content:"";position:absolute;width:14px;height:14px;background:var(--white);transform:rotate(45deg)}
+.guide-hint[data-side="below"]::before{left:var(--ax,28px);top:-8px;border-left:1.5px solid var(--neon-dark);border-top:1.5px solid var(--neon-dark)}
+.guide-hint[data-side="right"]::before{top:var(--ay,22px);left:-8px;border-left:1.5px solid var(--neon-dark);border-bottom:1.5px solid var(--neon-dark)}
 .guide-hint-bot{flex:0 0 56px;width:56px;height:56px;border-radius:50%;background:#f5ffe0 url(/robot-card.png) 52% 14%/230% no-repeat;border:1.5px solid var(--neon-dark)}
 .guide-hint-body{min-width:0}
+.guide-hint-step{margin:0 0 4px;font-size:11px;font-weight:700;color:var(--text-soft);letter-spacing:.02em;text-transform:uppercase}
 .guide-hint-text{margin:0 0 10px;font-size:13px;line-height:1.45;color:var(--navy);font-weight:500}
 .guide-hint-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.guide-hint-ok{min-height:32px;padding:6px 14px;border:0;border-radius:var(--radius-pill);background:var(--neon);color:var(--navy);font-size:12px;font-weight:700;cursor:pointer}
+.guide-hint-ok{min-height:32px;padding:6px 16px;border:0;border-radius:var(--radius-pill);background:var(--neon);color:var(--navy);font-size:12px;font-weight:700;cursor:pointer}
 .guide-hint-ok:hover{background:var(--neon-dark)}
 .guide-hint-off{padding:6px 4px;border:0;background:none;color:var(--text-soft);font-size:12px;font-weight:500;cursor:pointer;text-decoration:underline}
 @keyframes guideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.srv-task-context.guide-on .srv-task-pill,.guide-hint{animation:none}}
+@media (prefers-reduced-motion:reduce){.guide-hint{animation:none}.guide-target{transition:none}}
 .srv-sidebar-reset{
   padding:14px 16px 16px;
   border-bottom:1px solid var(--border);
@@ -17105,64 +17106,107 @@ function initForLabsPage() {
 
 <script>
 (function(){
-  var SEEN='laba_hint_goals', OFF='laba_hints_off', IDLE_MS=3000, EMPTY_MS=1200;
+  var KEY = 'laba_tour_services';
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
   function track(ev){ try { (window.dataLayer = window.dataLayer || []).push({event:ev}); } catch(e) {} }
-  if (get(SEEN) || get(OFF)) return;
-  var bubble = null, onPage = false, since = 0, emptySince = 0, timer = null;
+  if (get(KEY)) return;
+  var STEPS = [
+    { text: 'Спочатку оберіть матеріал: ґрунт, вода, добрива, насіння, зерно чи рослини — покажу лише відповідні дослідження.',
+      find: function(){ var g = document.querySelector('.mat-grid'); return g && g.closest('.srv-filter-block'); } },
+    { text: 'Тут формат послуги: «Пакети» — готові набори показників, «Окремі дослідження» — окремі показники на вибір.',
+      find: function(){ var g = document.querySelector('.fmt-tabs'); return g && g.closest('.srv-filter-block'); } },
+    { text: 'Не знаєте, що саме потрібно? Оберіть мету дослідження — і я залишу лише потрібні пакети.',
+      find: function(){ return document.getElementById('srvTaskContext'); } }
+  ];
+  var idx = 0, bubble = null, target = null, done = false, timer = null, raf = 0;
+  function visible(el){
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
   function pageActive(){
     var el = document.getElementById('page-services');
     return !!(el && el.classList.contains('active'));
   }
-  function chipsReady(){
-    var ctx = document.getElementById('srvTaskContext');
-    return !!(ctx && ctx.offsetParent !== null && ctx.querySelector('.srv-task-pill'));
+  function nextVisible(from){
+    for (var i = from; i < STEPS.length; i++) { if (visible(STEPS[i].find())) return i; }
+    return -1;
   }
-  function hide(){
+  function clearBubble(){
     if (bubble && bubble.parentNode) bubble.parentNode.removeChild(bubble);
-    var ctx = document.getElementById('srvTaskContext');
-    if (ctx) ctx.classList.remove('guide-on');
-    bubble = null;
-    clearInterval(timer);
-    document.removeEventListener('pointerdown', onActivity, true);
-    document.removeEventListener('keydown', onActivity, true);
+    if (target) target.classList.remove('guide-target');
+    bubble = null; target = null;
   }
-  function show(){
-    var ctx = document.getElementById('srvTaskContext');
-    if (!ctx || bubble) return;
+  function finish(skipped){
+    done = true;
+    put(KEY);
+    track(skipped ? 'guide_tour_skip' : 'guide_tour_done');
+    clearBubble();
+    clearInterval(timer);
+    window.removeEventListener('scroll', schedule, true);
+    window.removeEventListener('resize', schedule);
+  }
+  function place(){
+    if (!bubble || !target) return;
+    var r = target.getBoundingClientRect();
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var w = bubble.offsetWidth, h = bubble.offsetHeight, left, top, side;
+    if (r.right + 14 + w <= vw - 12) {
+      side = 'right';
+      left = r.right + 14;
+      top = Math.max(12, Math.min(r.top, vh - h - 12));
+      bubble.style.setProperty('--ay', Math.max(14, Math.min(h - 30, r.top + 22 - top)) + 'px');
+    } else {
+      side = 'below';
+      left = Math.max(12, Math.min(r.left + 16, vw - w - 12));
+      top = Math.max(12, Math.min(r.bottom + 12, vh - h - 12));
+      bubble.style.setProperty('--ax', Math.max(14, Math.min(w - 30, r.left + 28 - left)) + 'px');
+    }
+    bubble.setAttribute('data-side', side);
+    bubble.style.left = left + 'px';
+    bubble.style.top = top + 'px';
+  }
+  function schedule(){
+    if (raf) return;
+    raf = requestAnimationFrame(function(){ raf = 0; place(); });
+  }
+  function showStep(){
+    clearBubble();
+    idx = nextVisible(idx);
+    if (idx < 0) { finish(false); return; }
+    target = STEPS[idx].find();
+    var r = target.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > window.innerHeight) target.scrollIntoView({block:'center'});
+    target.classList.add('guide-target');
+    var last = nextVisible(idx + 1) < 0;
     bubble = document.createElement('div');
     bubble.className = 'guide-hint';
     bubble.setAttribute('role', 'note');
-    bubble.innerHTML = '<div class="guide-hint-bot" aria-hidden="true"></div>' +
-      '<div class="guide-hint-body"><p class="guide-hint-text">Не знаєте, з чого почати? Оберіть мету дослідження — і я залишу лише потрібні пакети.</p>' +
-      '<div class="guide-hint-actions"><button type="button" class="guide-hint-ok">Зрозуміло</button>' +
-      '<button type="button" class="guide-hint-off">Більше не показувати</button></div></div>';
-    ctx.classList.add('guide-on');
-    ctx.appendChild(bubble);
-    track('guide_hint_shown');
-    bubble.querySelector('.guide-hint-ok').addEventListener('click', function(){ put(SEEN); track('guide_hint_ok'); hide(); });
-    bubble.querySelector('.guide-hint-off').addEventListener('click', function(){ put(OFF); track('guide_hint_off'); hide(); });
-    ctx.querySelector('.srv-task-options').addEventListener('click', function(){ put(SEEN); track('guide_hint_used'); hide(); }, {once:true});
-  }
-  function onActivity(e){
-    if (bubble && bubble.contains(e.target)) return;
-    since = Date.now();
+    bubble.innerHTML = '<div class="guide-hint-bot" aria-hidden="true"></div><div class="guide-hint-body">' +
+      '<p class="guide-hint-step">Крок ' + (idx + 1) + ' з ' + STEPS.length + '</p>' +
+      '<p class="guide-hint-text">' + STEPS[idx].text + '</p>' +
+      '<div class="guide-hint-actions"><button type="button" class="guide-hint-ok">' + (last ? 'Готово' : 'Далі') + '</button>' +
+      (last ? '' : '<button type="button" class="guide-hint-off">Пропустити</button>') + '</div></div>';
+    document.body.appendChild(bubble);
+    bubble.querySelector('.guide-hint-ok').addEventListener('click', function(){
+      if (last) { finish(false); } else { idx++; showStep(); }
+    });
+    var off = bubble.querySelector('.guide-hint-off');
+    if (off) off.addEventListener('click', function(){ finish(true); });
+    place();
+    track('guide_tour_step_' + (idx + 1));
   }
   function tick(){
-    if (bubble) return;
-    if (!pageActive() || !chipsReady()) { onPage = false; emptySince = 0; return; }
-    var now = Date.now();
-    if (!onPage) { onPage = true; since = now; }
-    var empty = document.getElementById('emptyState');
-    var isEmpty = !!(empty && empty.offsetParent !== null);
-    if (isEmpty) { if (!emptySince) emptySince = now; } else { emptySince = 0; }
-    if ((emptySince && now - emptySince >= EMPTY_MS) || now - since >= IDLE_MS) show();
+    if (done) return;
+    if (!pageActive()) { if (bubble) clearBubble(); return; }
+    if (!bubble) { if (nextVisible(idx) >= 0) showStep(); } else place();
   }
   function start(){
-    document.addEventListener('pointerdown', onActivity, true);
-    document.addEventListener('keydown', onActivity, true);
-    timer = setInterval(tick, 500);
+    window.addEventListener('scroll', schedule, true);
+    window.addEventListener('resize', schedule);
+    timer = setInterval(tick, 300);
+    tick();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
