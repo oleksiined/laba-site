@@ -235,7 +235,20 @@
     return;
   }
 
-  // Source 2: public site (same origin) — localStorage
+  // Source 2: signed link from the client's email — data is fetched by order number + token
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('order') && qs.get('t')) {
+    fetch('/api/order-doc?doc=labels-data&num=' + encodeURIComponent(qs.get('order')) + '&t=' + encodeURIComponent(qs.get('t')))
+      .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
+      .then(function(x) {
+        if (!x.ok || !x.j || !x.j.ok) { fail((x.j && x.j.error) || 'Не вдалося завантажити дані замовлення.'); return; }
+        start({ orderNum: x.j.orderNum, client: x.j.client, samples: x.j.samples, shipping: null });
+      })
+      .catch(function() { fail('Не вдалося завантажити дані замовлення. Спробуйте пізніше.'); });
+    return;
+  }
+
+  // Source 3: public site (same origin) — localStorage
   var stored;
   try { stored = JSON.parse(localStorage.getItem('laba_labels') || 'null'); } catch(e) { stored = null; }
   if (!stored || !stored.samples || !stored.samples.length) {

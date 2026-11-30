@@ -1,3 +1,4 @@
+const { orderDocToken } = require('./_doctoken');
 // Vercel Serverless Function — POST /api/send-confirmation-email
 // Sends a branded order-confirmation email to the client via Resend API.
 //
@@ -74,6 +75,10 @@ async function buildVars(order) {
 
   const orderNum  = order.orderNum || '';
   const orderPage = `${site}/?order=${encodeURIComponent(orderNum)}`;
+  // Signed per-order links: stored invoice PDF and printable labels (no login needed, not guessable)
+  const tok         = orderDocToken(orderNum);
+  const invoiceUrl  = `${site}/api/order-doc?doc=invoice&num=${encodeURIComponent(orderNum)}&t=${tok}`;
+  const labelsUrl   = `${site}/labels.html?order=${encodeURIComponent(orderNum)}&t=${tok}`;
 
   // ── Date ──────────────────────────────────────────────────────────────────
   const invoiceDate = new Date().toLocaleDateString('uk-UA', {
@@ -107,21 +112,14 @@ async function buildVars(order) {
   ${del.address ? `<tr><td style="font-size:12px;line-height:18px;color:#60686F;">${esc(del.address)}</td></tr>` : ''}
 </table>`.trim();
   } else {
-    const city    = del.city    || del.cityName    || '';
-    const branch  = del.branch  || del.warehouseAddress || del.branchNumber || '';
-    const recip   = del.recipient
-      ? (del.recipient.name || '') + (del.recipient.phone ? ' · ' + del.recipient.phone : '')
-      : '';
-    const addressLine = city && branch ? `${esc(city)}, ${esc(branch)}`
-      : city || branch ? esc(city || branch)
-      : 'Уточніть адресу у менеджера';
-    const lines = [addressLine, esc(recip)].filter(Boolean);
+    // Samples always go to the LABA branch of Nova Poshta (fixed; the client's own delivery data is not used here)
+    const lines = ['Черкаси, відділення № 9 (до 30 кг)', 'Отримувач: Laba Zemlerob · +380685560656', 'Доставка — коштом відправника. Заповнену форму етикетки передайте разом зі зразком.'];
     deliveryBlockHtml = `
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
   style="border-left:3px solid #B6FF00;padding-left:12px;">
-  <tr><td style="font-size:12px;line-height:19px;color:#737A80;padding-bottom:1px;">Доставка</td></tr>
-  <tr><td style="font-size:13px;line-height:20px;font-weight:700;">${deliveryTypeLabel}</td></tr>
-  ${lines.map(l => `<tr><td style="font-size:12px;line-height:18px;color:#60686F;">${l}</td></tr>`).join('\n  ')}
+  <tr><td style="font-size:12px;line-height:19px;color:#737A80;padding-bottom:1px;">Куди надіслати зразки</td></tr>
+  <tr><td style="font-size:13px;line-height:20px;font-weight:700;">Нова Пошта</td></tr>
+  ${lines.map(l => `<tr><td style="font-size:12px;line-height:18px;color:#60686F;">${esc(l)}</td></tr>`).join('\n  ')}
 </table>`.trim();
   }
 
@@ -244,6 +242,10 @@ async function buildVars(order) {
     items_table_html:      itemsTableHtml,
     next_steps_html:       nextStepsHtml,
     tracking_url:          orderPage,
+    invoice_url:           invoiceUrl,
+    labels_url:            labelsUrl,
+    invoice_url_attr:      esc(invoiceUrl),
+    labels_url_attr:       esc(labelsUrl),
     support_phone_tel:     phoneTel,
     support_phone_display: phoneDisplay,
     support_hours:         hours,
@@ -268,7 +270,8 @@ function buildPlainText(order, vars) {
     '',
     `Доставка: ${vars.delivery_method}${vars.delivery_details ? ' — ' + vars.delivery_details : ''}`,
     '',
-    `Деталі замовлення: ${vars.tracking_url}`,
+    `Рахунок (PDF): ${vars.invoice_url}`,
+    `Етикетки для друку: ${vars.labels_url}`,
     `Інструкція з відбору: ${vars.sampling_guide_url}`,
     '',
     `Підтримка: ${vars.support_phone_display} (${vars.support_hours})`,
