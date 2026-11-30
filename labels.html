@@ -25,6 +25,9 @@
 .lab-identification{display:grid;grid-template-columns:minmax(0,1fr) 21mm;align-items:center;gap:4mm}.lab-qr{text-align:center;padding-top:1mm}.lab-qr .qr{display:block;width:20mm;height:20mm}.lab-qr div{font-size:7px;line-height:10px;margin-top:1mm;letter-spacing:.3px}.lab-part .services{margin-top:1mm;padding-top:1.5mm}.cut-line{position:relative;margin:3mm -4.3mm 2.5mm;padding:1.3mm 4.3mm 0;border-top:1px dashed #50575c;color:#60666b;font-size:8px;line-height:11px;text-align:center}.record-header{display:flex;align-items:flex-end;justify-content:space-between;gap:3mm}.record-caption{font-size:8px;line-height:11px;color:#60676b;letter-spacing:.25px}.record-id{font-size:16px;line-height:20px;letter-spacing:.1px}.record-order{font-size:9px;line-height:13px;color:#60666b}.laba-record .facts{margin-top:1.8mm}.label-footer{justify-content:flex-end}.label-footer .footer-copy{text-align:left;max-width:none;width:100%}.wide .label-footer{padding-top:1.3mm}.wide .lab-identification .identity{padding:1.8mm 0 1mm}.wide .lab-part .services li{font-size:10.5px;line-height:13px}.wide .lab-part .services-title{font-size:8px;line-height:10px}.wide .lab-part .services ul{display:flex;flex-wrap:wrap;column-gap:5mm}.wide .lab-part .services li{padding-bottom:.8mm}.wide .label-footer .footer-copy{font-size:8.5px;line-height:11px}.wide .label-footer .demo{display:inline;margin-left:3mm}.wide .label-footer .footer-copy>div{display:inline;margin-left:3mm}.wide .sample-id{font-size:27px;line-height:30px}.wide .record-id{font-size:16px;line-height:20px}.wide .facts.handwriting{row-gap:1.2mm}.wide .write-field dt{font-size:10px;line-height:12px}.wide .write-line{height:6mm}.wide .lab-part .qr{width:19mm;height:19mm}@media print{.cut-line{border-top:1px dashed #333}.lab-part,.laba-record{break-inside:avoid}}
 
 .write-line.filled,.wide .write-line.filled{border-bottom:1px solid #8a9298;height:auto;min-height:7mm;font-size:11px;line-height:13px;padding-top:1.5mm;color:#17191b;overflow-wrap:anywhere}
+.client-line{font-size:10.5px;line-height:13px;margin-top:1mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wide .write-line,.wide .write-choices{height:5.6mm}
+.wide .write-line.filled{min-height:5.6mm;height:auto}
 </style>
 </head>
 <body class="wide">
@@ -47,6 +50,7 @@
       <option value="2">2 етикетки на A4</option>
       <option value="4">4 етикетки на A4 · компактно</option>
     </select>
+    <button id="pdf" type="button" disabled title="У вікні друку оберіть «Зберегти як PDF»">Зберегти PDF</button>
     <button id="print" class="print" type="button" disabled>Роздрукувати →</button>
   </div>
 </header>
@@ -152,6 +156,7 @@
       {key:'storage_conditions', label:'Умови зберігання', req:'opt'}
     ]
   };
+  var LABA_SHIPPING = { city:'Черкаси', branch:'9 (до 30 кг)', recipient:'Laba Zemlerob', phone:'+380685560656' };
   var txt = function(v){ return (v === null || v === undefined) ? '' : String(v).trim(); };
 
   // Normalise raw order data into label samples. Never invents identifiers or materials.
@@ -184,7 +189,7 @@
         qr_data_url: ''
       };
     });
-    return { orderNum: orderNum, samples: list, shipping: stored.shipping || null, errors: errors };
+    return { orderNum: orderNum, samples: list, shipping: LABA_SHIPPING, errors: errors };
   }
 
   function fail(msg) {
@@ -262,7 +267,7 @@ window._LABA_RENDERER_SRC = `
   if(['city','branch','recipient','phone'].some(k=>!String(s[k]??'').trim()))return null;
   const block=el('aside','shipping');block.append(el('h2',null,'Куди надіслати зразки'));
   const details=el('div','shipping-details');
-  const destination=el('div');destination.append(el('strong',null,'Нова пошта'),el('div',null,s.city+', відділення № '+s.branch));
+  const destination=el('div');destination.append(el('strong',null,'Нова Пошта'),el('div',null,s.city+', відділення № '+s.branch));
   const recipient=el('div');recipient.append(el('div',null,'Отримувач: '+s.recipient),el('div',null,'Телефон: '+s.phone));
   details.append(destination,recipient);block.append(details,el('p',null,'Доставка — коштом відправника. Заповнену форму передайте разом зі зразком у LABA.'));return block;
  }
@@ -286,7 +291,6 @@ window._LABA_RENDERER_SRC = `
   identity.append(order,el('div','id-caption','Номер зразка LABA'),el('div','sample-id',sample.sample_id));
   const identification=el('div','lab-identification');const qr=el('div','lab-qr');qr.append(qrImage(sample.qr_data_url,sample.sample_id),el('div',null,'ДО ЛАБОРАТОРІЇ'));identification.append(identity,qr);lab.append(identification);
   const facts=el('dl','facts handwriting');
-  if(sample.client_name)facts.append(writingField('Замовник',true,true,'',sample.client_name));
   facts.append(writingField('Назва / позначення зразка клієнтом',true,true,'',sample.client_sample_name||''));
   for(const field of sample.fields){
    facts.append(writingField(field.label,field.required,false,field.note,field.value||''));
@@ -301,7 +305,7 @@ window._LABA_RENDERER_SRC = `
   card.append(el('div','cut-line','Відрізати в LABA · верхня частина — до лабораторії'));
   const record=el('section','laba-record'), recordHeader=el('div','record-header');
   const recordId=el('div');recordId.append(el('div','record-caption','ДАНІ ДЛЯ LABA · ЗАЛИШАЮТЬСЯ В LABA'),el('strong','record-id',sample.sample_id));recordHeader.append(recordId,el('span','record-order','Замовлення '+sample.order_id));
-  record.append(recordHeader,facts);card.append(record);
+  const clientLine=el('div','client-line');clientLine.append(document.createTextNode('Замовник: '),el('strong',null,sample.client_name||''));record.append(recordHeader,clientLine,facts);card.append(record);
   const footer=el('footer','label-footer');const copy=el('div','footer-copy');copy.append(el('strong',null,'Заповніть від руки та передайте зі зразком у LABA'),el('div',null,'Якщо дані невідомі, зазначте «Невідомо».'));
   footer.append(copy);card.append(footer);return card;
  }
@@ -318,7 +322,7 @@ window._LABA_RENDERER_SRC = `
   const brokenImages=Array.from(root.querySelectorAll('img')).some(img=>!img.naturalWidth&&img.src&&!img.src.startsWith('data:'));
   const shipping=root.querySelector('.shipping');const shippingOverflow=shipping&&shipping.scrollHeight>shipping.clientHeight+1;
   document.body.classList.toggle('block-print',!!bad.length||brokenImages||!current.length||shippingOverflow);
-  printButton.disabled=!!bad.length||brokenImages||!current.length||shippingOverflow;
+  printButton.disabled=!!bad.length||brokenImages||!current.length||shippingOverflow;const pb=document.getElementById('pdf');if(pb)pb.disabled=printButton.disabled;
   error.classList.toggle('visible',!!bad.length||brokenImages||shippingOverflow);
   error.textContent=shippingOverflow?'Реквізити відправлення не вмістилися.':brokenImages?'Не вдалося завантажити зображення.':bad.length?'Текст не вмістився для '+bad.join(', ')+'. Оберіть «2 етикетки на A4».':'';
  }
@@ -346,7 +350,9 @@ window._LABA_RENDERER_SRC = `
  printButton.addEventListener('click',async()=>{await checkFit();if(!printButton.disabled)window.print();});
  window.addEventListener('resize',()=>checkFit());
  window.addEventListener('beforeprint',()=>{if(printButton.disabled)document.body.classList.add('block-print');});
+ const pdfButton=document.getElementById('pdf');
  window.LabaLabels={render,checkFit};render();
+ pdfButton.addEventListener('click',async()=>{await checkFit();if(printButton.disabled)return;const old=document.title;document.title='Етикетки '+(document.getElementById('order-subtitle').textContent.replace('Замовлення ','')||'LABA');window.print();setTimeout(()=>{document.title=old;},1500);});
 })();
 `;
 </script>
