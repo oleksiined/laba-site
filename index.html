@@ -7276,7 +7276,6 @@ function buildTasksFromGroups(){
     const isSeasonal = srvTask === 'season';
     srvsToScan.forEach(srv => {
       (srv.packages||[]).forEach(item => {
-        if(isSeasonal && !item.seasonal) return;
         (item.groups||[]).forEach(g => {
           if(g && !seen.has(g)){ seen.add(g); groups.push(g); }
         });
@@ -7305,8 +7304,8 @@ function renderTaskFilter(){
 function getSrvItems(){
   const mat = srvMat;
   const isSeasonal = srvTask === 'season';
-  // seasonal=true → показуємо тільки в сезонних; seasonal=false/undefined → тільки в пакетних
-  const pkgFilter = p => isSeasonal ? p.seasonal === true : p.seasonal !== true;
+  // seasonal=true → тільки в сезонних; звичайні пакети → і в сезонних, і в пакетних
+  const pkgFilter = p => isSeasonal ? true : p.seasonal !== true;
   let pkgs = [], inds = [];
   if(mat && SERVICES[mat]) {
     const srv = SERVICES[mat];
