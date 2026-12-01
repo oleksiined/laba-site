@@ -17135,11 +17135,12 @@ function initForLabsPage() {
     'services': { auto: true, steps: [
       { sel: '.mat-grid', closest: '.srv-filter-block', text: 'Спочатку оберіть матеріал: ґрунт, вода, добрива, насіння, зерно чи рослини — покажу лише відповідні дослідження.' },
       { sel: '.fmt-tabs', closest: '.srv-filter-block', text: 'Тут формат послуги: «Пакети» — готові набори показників, «Окремі дослідження» — окремі показники на вибір.' },
-      { sel: '#srvTaskContext', text: 'Не знаєте, що саме потрібно? Оберіть мету дослідження — і я залишу лише потрібні пакети.' } ] },
+      { sel: '#srvTaskContext', text: 'Не знаєте, що саме потрібно? Оберіть мету дослідження — і я залишу лише потрібні пакети.' },
+      { sel: '.service-row .srv-expand-arrow', text: 'Стрілка відкриває повну інформацію про пакет: які саме показники входять, терміни та умови.' } ] },
     'checkout': { auto: true, steps: [
       { sel: '#groups', text: 'Тут усі дослідження з кошика, згруповані за матеріалом. Склад замовлення можна змінити.' },
       { sel: '#nc-sidebar', text: 'Праворуч — підсумок: вартість, промокод і перехід до наступного кроку.' },
-      { sel: '#page-checkout .nc-next-btn', text: 'Кнопка «Далі» веде до наступного кроку оформлення.' },
+      { sel: '#nc-sidebar .sb-actions .btn-primary', text: 'Натисніть «Налаштувати зразки» — там можна назвати кожен зразок і додати до нього індивідуальні показники.' },
       PHONE ] },
     'samples': { auto: true, steps: [
       { sel: '#samples-list', text: 'Кожен зразок можна назвати (наприклад, назвою поля) і додати до нього індивідуальні показники. Налаштування можна копіювати між зразками.' },
@@ -17167,10 +17168,6 @@ function initForLabsPage() {
     'confirm': { auto: false, steps: [
       { sel: '#confirmOrderNum', text: 'Збережіть номер замовлення — за ним можна відстежити статус.' },
       { sel: '.nav-status-btn', text: 'Стежити за замовленням можна на сторінці «Статус».' } ] },
-    'about': { auto: true, steps: [
-      { sel: '#aboutFeatNext', up: 1, text: 'Стрілками перемикайте можливості сервісу.' },
-      { sel: '#page-about .about-section-link', text: 'Швидкі переходи: обрати дослідження, надіслати зразок, перевірити статус.' },
-      PHONE ] },
     'contacts': { auto: true, steps: [
       { sel: '#cf-name', closest: '.contacts-form-card', text: 'Напишіть нам: вкажіть, як до вас звертатися, контакти й запитання. Якщо воно про замовлення, додайте його номер.' },
       { sel: '.contacts-info-list', text: 'Або зателефонуйте на гарячу лінію чи напишіть на пошту — контакти тут.' } ] },
@@ -17339,7 +17336,7 @@ function initForLabsPage() {
     var cart = document.getElementById('floatingCartBtn');
     var cartOn = !!cart && getComputedStyle(cart).display !== 'none';
     var drawer = document.getElementById('cartDrawer');
-    var hide = active || !page || !!(drawer && drawer.classList.contains('open'));
+    var hide = active || !page || page === 'about' || !!(drawer && drawer.classList.contains('open'));
     help.classList.toggle('is-hidden', hide);
     help.classList.toggle('is-raised', cartOn);
     var ck = document.getElementById('cookieBanner');
