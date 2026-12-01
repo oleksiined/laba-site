@@ -100,6 +100,7 @@ module.exports = async function handler(req, res) {
         if (typeof v !== 'string' || v.length > 200) return res.status(400).json({ error: 'Invalid shipment.' + k });
         clean[k] = v.trim();
       }
+      if (clean.ttn && !/^\d{14}$/.test(clean.ttn)) return res.status(400).json({ error: 'Invalid shipment.ttn (потрібно 14 цифр)' });
       for (const k of ['shipped_at', 'received_at']) {
         if (clean[k] && !/^\d{4}-\d{2}-\d{2}$/.test(clean[k])) return res.status(400).json({ error: 'Invalid shipment.' + k });
       }
