@@ -464,6 +464,13 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .guide-hint-off{padding:6px 4px;border:0;background:none;color:var(--text-soft);font-size:12px;font-weight:500;cursor:pointer;text-decoration:underline}
 @keyframes guideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.guide-hint{animation:none}.guide-target{transition:none}}
+.guide-help{position:fixed;right:28px;bottom:28px;z-index:1190;display:flex;align-items:center;gap:10px;padding:8px 18px 8px 8px;background:var(--white);color:var(--navy);border:1.5px solid var(--neon-dark);border-radius:50px;box-shadow:0 4px 24px rgba(0,0,0,.22);font-family:inherit;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;transition:bottom .2s,transform .15s,background-color .15s}
+.guide-help:hover{transform:translateY(-2px);background:#f5ffe0}
+.guide-help.is-raised{bottom:92px}
+.guide-help.is-hidden{display:none}
+.guide-help-bot{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#f5ffe0 url(/robot-card.png) 52% 14%/230% no-repeat;border:1.5px solid var(--neon-dark)}
+@media (max-width:600px){.guide-help{right:12px;bottom:16px;font-size:13px;padding:6px 14px 6px 6px}.guide-help.is-raised{bottom:84px}}
+@media (prefers-reduced-motion:reduce){.guide-help{transition:none}}
 .srv-sidebar-reset{
   padding:14px 16px 16px;
   border-bottom:1px solid var(--border);
@@ -17106,54 +17113,158 @@ function initForLabsPage() {
 
 <script>
 (function(){
-  var KEY = 'laba_tour_services';
+  var PREFIX = 'laba_tour_';
+  var ALWAYS = /\.vercel\.app$/.test(location.hostname);
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
-  function track(ev){ try { (window.dataLayer = window.dataLayer || []).push({event:ev}); } catch(e) {} }
-  var ALWAYS = /\.vercel\.app$/.test(location.hostname);
-  if (!ALWAYS && get(KEY)) return;
-  var STEPS = [
-    { text: 'Спочатку оберіть матеріал: ґрунт, вода, добрива, насіння, зерно чи рослини — покажу лише відповідні дослідження.',
-      find: function(){ var g = document.querySelector('.mat-grid'); return g && g.closest('.srv-filter-block'); } },
-    { text: 'Тут формат послуги: «Пакети» — готові набори показників, «Окремі дослідження» — окремі показники на вибір.',
-      find: function(){ var g = document.querySelector('.fmt-tabs'); return g && g.closest('.srv-filter-block'); } },
-    { text: 'Не знаєте, що саме потрібно? Оберіть мету дослідження — і я залишу лише потрібні пакети.',
-      find: function(){ return document.getElementById('srvTaskContext'); } }
-  ];
-  var idx = 0, bubble = null, target = null, done = false, timer = null, raf = 0, adjusted = false;
-  function visible(el){
+  function track(ev, extra){
+    try {
+      var o = {event: ev};
+      if (extra) for (var k in extra) o[k] = extra[k];
+      (window.dataLayer = window.dataLayer || []).push(o);
+    } catch(e) {}
+  }
+  var PHONE = { sel: 'a.nav-icon-btn[href^="tel:"]', text: 'Потрібна жива допомога? Зателефонуйте: +380 67 181 99 67 (Пн–Пт, 09:00–18:00).' };
+  var TOURS = {
+    'home': { auto: true, steps: [
+      { sel: '#homeSearchBar', text: 'Почніть із пошуку: введіть назву дослідження, код аналізу або проблему — підкажу варіанти.' },
+      { sel: '#page-home .btn-primary', text: 'Або одразу відкрийте каталог: у ньому всі аналізи ґрунту, води, добрив, насіння, зерна та рослин.' },
+      { sel: '.mega-menu-btn', text: 'У меню — усі розділи сайту, зокрема каталог досліджень і замовлення відбору проб.' },
+      { sel: '.nav-status-btn', text: 'Тут можна перевірити статус замовлення за його номером.' },
+      PHONE ] },
+    'services': { auto: true, steps: [
+      { sel: '.mat-grid', closest: '.srv-filter-block', text: 'Спочатку оберіть матеріал: ґрунт, вода, добрива, насіння, зерно чи рослини — покажу лише відповідні дослідження.' },
+      { sel: '.fmt-tabs', closest: '.srv-filter-block', text: 'Тут формат послуги: «Пакети» — готові набори показників, «Окремі дослідження» — окремі показники на вибір.' },
+      { sel: '#srvTaskContext', text: 'Не знаєте, що саме потрібно? Оберіть мету дослідження — і я залишу лише потрібні пакети.' } ] },
+    'checkout': { auto: true, steps: [
+      { sel: '#groups', text: 'Тут усі дослідження з кошика, згруповані за матеріалом. Склад замовлення можна змінити.' },
+      { sel: '#nc-sidebar', text: 'Праворуч — підсумок: вартість, промокод і перехід до наступного кроку.' },
+      { sel: '#page-checkout .nc-next-btn', text: 'Кнопка «Далі» веде до наступного кроку оформлення.' },
+      PHONE ] },
+    'samples': { auto: true, steps: [
+      { sel: '#samples-list', text: 'Кожен зразок можна назвати (наприклад, назвою поля) і додати до нього індивідуальні показники. Налаштування можна копіювати між зразками.' },
+      { sel: '#ns-sidebar', text: 'Підсумок оновлюється одразу: базовий пакет, додаткові показники й загальна сума.' },
+      { sel: '#page-samples .nc-next-btn', text: 'Коли все готово — «Далі» до оформлення замовлення.' },
+      PHONE ] },
+    'checkout-ext': { auto: true, steps: [
+      { sel: '#f-name', closest: '.form-card', text: 'Вкажіть контактну особу — на ці дані менеджер зв’яжеться щодо замовлення.' },
+      { sel: '#payer-tabs', text: 'Оберіть тип платника: юридична особа, ФОП чи фізична особа — поля реквізитів зміняться.' },
+      { sel: '#payment-row', text: 'Оберіть спосіб оплати та документи — після цього залишиться підтвердити замовлення.' },
+      { sel: '#f-comment', text: 'Коментар для менеджера: побажання, терміни, особливості зразків.' },
+      PHONE ] },
+    'payment': { auto: false, steps: [
+      { sel: '#paymentTabsWrap', text: 'Оберіть спосіб оплати: карткою онлайн або за реквізитами.' },
+      { sel: '#payAmountNum', up: 1, text: 'Тут сума до сплати й номер замовлення — вкажіть його в призначенні платежу, якщо платите за реквізитами.' },
+      PHONE ] },
+    'nc-confirm': { auto: false, steps: [
+      { sel: '#ncf-order-num', up: 1, text: 'Збережіть номер замовлення — за ним можна відстежити статус на сторінці «Статус».' },
+      { sel: '#page-nc-confirm .btn-primary', text: 'Тут можна завантажити рахунок, а поруч — роздрукувати етикетки для зразків.' },
+      { sel: '.nav-status-btn', text: 'Стежити за замовленням можна на сторінці «Статус».' } ] },
+    'os-confirm': { auto: false, steps: [
+      { sel: '#oscf-order-num', up: 1, text: 'Збережіть номер заявки — він знадобиться для відстеження статусу.' },
+      { sel: '#oscf-call-hint', up: 1, text: 'Менеджер зв’яжеться з вами протягом 1 робочого дня для підтвердження виїзду.' },
+      PHONE ] },
+    'confirm': { auto: false, steps: [
+      { sel: '#confirmOrderNum', text: 'Збережіть номер замовлення — за ним можна відстежити статус.' },
+      { sel: '.nav-status-btn', text: 'Стежити за замовленням можна на сторінці «Статус».' } ] },
+    'about': { auto: true, steps: [
+      { sel: '#aboutFeatNext', up: 1, text: 'Стрілками перемикайте можливості сервісу.' },
+      { sel: '#page-about .about-section-link', text: 'Швидкі переходи: обрати дослідження, надіслати зразок, перевірити статус.' },
+      PHONE ] },
+    'contacts': { auto: true, steps: [
+      { sel: '#cf-name', closest: '.contacts-form-card', text: 'Напишіть нам: вкажіть, як до вас звертатися, контакти й запитання. Якщо воно про замовлення, додайте його номер.' },
+      { sel: '.contacts-info-list', text: 'Або зателефонуйте на гарячу лінію чи напишіть на пошту — контакти тут.' } ] },
+    'contract': { auto: false, steps: [
+      { sel: '#page-contract h2', match: '3.', text: 'Оплату — карткою через LiqPay або на IBAN — описано в розділі 3.' },
+      { sel: '#page-contract h2', match: '6.', text: 'Умови скасування й повернення коштів — у розділі 6.' },
+      { sel: '#page-contract h2', match: '10.', text: 'Реквізити та контакти Виконавця — у розділі 10.' } ] },
+    'blog': { auto: true, steps: [
+      { sel: '#blog-tabs', text: 'Обирайте тему статей за вкладками.' },
+      { sel: '#page-blog .blog-search-inp', up: 1, text: 'Або знайдіть статтю за темою чи ключовим словом.' },
+      { sel: '#blog-grid', text: 'Відкрийте статтю, щоб прочитати її повністю.' } ] },
+    'article': { auto: false, steps: [
+      { sel: '#art-toc', text: 'Зміст допомагає швидко перейти до потрібного розділу статті.' },
+      { sel: '#page-article .article-back', text: 'Повернутися до списку всіх статей можна тут.' },
+      { sel: '#art-related-grid', text: 'Нижче — схожі статті на цю тему.' } ] },
+    'methods': { auto: true, steps: [
+      { sel: '#mcatSearch', up: 1, text: 'Знайдіть метод, дослідження або нормативний документ за назвою.' },
+      { sel: '#mcatMatPills', text: 'Відфільтруйте методи за матеріалом.' },
+      { sel: '#mcatGroupBtn', text: 'Оберіть напрям дослідження.' },
+      { sel: '#mcatSortBtn', text: 'Змініть сортування: за назвою, методом, нормативним документом чи терміном.' } ] },
+    'status': { auto: true, steps: [
+      { sel: '#ostat-input', up: 1, text: 'Введіть номер замовлення, наприклад L260025, і натисніть «Перевірити» — побачите поточний статус.' },
+      PHONE ] },
+    'sampling': { auto: true, steps: [
+      { sel: '#page-sampling .samp-tab', up: 1, text: 'Оберіть матеріал, щоб побачити інструкцію з відбору: ґрунт, рослини, вода, добрива, насіння, зерно чи інше.' },
+      { sel: '#page-sampling .samp-sidebar-btn-primary', up: 1, text: 'Інструкцію можна завантажити у PDF, скопіювати посилання або отримати консультацію.' },
+      { sel: '#page-sampling .samp-cta-btn', text: 'Коли зразки готові — переходьте до каталогу й обирайте дослідження.' } ] },
+    'order-sampling': { auto: true, steps: [
+      { sel: '#osStepper', text: 'Заявка складається з кількох кроків — тут видно, на якому ви етапі.' },
+      { sel: '#osServicesGrid', text: 'Оберіть послугу відбору проб.' },
+      { sel: '#osLocationInput', up: 1, text: 'Вкажіть населений пункт або адресу, де потрібен відбір.' },
+      { sel: '#osUploadZone', text: 'Додайте поля: завантажте файл або внесіть вручну назву й площу.' },
+      PHONE ] },
+    'for-labs': { auto: true, steps: [
+      { sel: '#process', text: 'Тут описано, як починається співпраця з LABA.' },
+      { sel: '#fl-partner-form', text: 'Розкажіть про вашу лабораторію — заповніть форму, і ми зв’яжемося.' },
+      PHONE ] }
+  };
+  var FALLBACK = { steps: [PHONE] };
+
+  var page = '', lastPage = null, tour = null, idx = 0, shown = 0;
+  var active = false, autoPending = false, bubble = null, target = null, adjusted = false, raf = 0, help = null;
+
+  function vis(el){
     if (!el) return false;
     var r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   }
-  function pageActive(){
-    var el = document.getElementById('page-services');
-    return !!(el && el.classList.contains('active'));
+  function resolve(step){
+    var sels = [].concat(step.sel);
+    for (var i = 0; i < sels.length; i++) {
+      var list = document.querySelectorAll(sels[i]);
+      for (var j = 0; j < list.length; j++) {
+        var el = list[j];
+        if (step.match && el.textContent.replace(/\s+/g, ' ').trim().indexOf(step.match) !== 0) continue;
+        if (step.closest) el = el.closest(step.closest);
+        for (var u = 0; el && u < (step.up || 0); u++) el = el.parentElement;
+        if (vis(el)) return el;
+      }
+    }
+    return null;
   }
-  function nextVisible(from){
-    for (var i = from; i < STEPS.length; i++) { if (visible(STEPS[i].find())) return i; }
+  function nextIdx(t, from){
+    for (var i = from; i < t.steps.length; i++) { if (resolve(t.steps[i])) return i; }
     return -1;
+  }
+  function countFrom(t, from){
+    var n = 0;
+    for (var i = from; i < t.steps.length; i++) { if (resolve(t.steps[i])) n++; }
+    return n;
+  }
+  function currentPage(){
+    var el = document.querySelector('.page.active');
+    return el && el.id ? el.id.replace(/^page-/, '') : '';
   }
   function clearBubble(){
     if (bubble && bubble.parentNode) bubble.parentNode.removeChild(bubble);
     if (target) target.classList.remove('guide-target');
     bubble = null; target = null;
   }
+  function stopTour(){ clearBubble(); active = false; }
   function finish(skipped){
-    done = true;
-    if (!ALWAYS) put(KEY);
-    track(skipped ? 'guide_tour_skip' : 'guide_tour_done');
-    clearBubble();
-    clearInterval(timer);
-    window.removeEventListener('scroll', schedule, true);
-    window.removeEventListener('resize', schedule);
+    var p = page;
+    stopTour();
+    if (!ALWAYS) put(PREFIX + p);
+    track(skipped ? 'guide_tour_skip' : 'guide_tour_done', {guide_page: p});
   }
   function place(){
     if (!bubble || !target) return;
     var r = target.getBoundingClientRect();
     var vw = document.documentElement.clientWidth, vh = window.innerHeight;
     var w = bubble.offsetWidth, h = bubble.offsetHeight, left, top, side;
-    if (r.right + 14 + w <= vw - 12) {
+    var pinned = !!target.closest('.navbar');
+    if (!pinned && r.right + 14 + w <= vw - 12) {
       side = 'right';
       left = r.right + 14;
       top = Math.max(12, Math.min(r.top, vh - h - 12));
@@ -17161,7 +17272,7 @@ function initForLabsPage() {
     } else {
       side = 'below';
       var need = r.bottom + 12 + h - (vh - 12);
-      if (need > 0 && !adjusted) {
+      if (!pinned && need > 0 && !adjusted) {
         var dy = Math.min(need, r.top - 80), y0 = window.scrollY;
         if (dy > 0) {
           window.scrollTo({top: y0 + dy, behavior: 'instant'});
@@ -17184,20 +17295,24 @@ function initForLabsPage() {
   }
   function showStep(){
     clearBubble();
-    idx = nextVisible(idx);
+    idx = nextIdx(tour, idx);
     if (idx < 0) { finish(false); return; }
-    target = STEPS[idx].find();
+    var step = tour.steps[idx];
+    target = resolve(step);
     adjusted = false;
-    var r = target.getBoundingClientRect();
-    if (r.top < 70 || r.bottom > window.innerHeight) target.scrollIntoView({block:'center', behavior:'instant'});
+    if (!target.closest('.navbar')) {
+      var r = target.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > window.innerHeight) target.scrollIntoView({block: 'center', behavior: 'instant'});
+    }
     target.classList.add('guide-target');
-    var last = nextVisible(idx + 1) < 0;
+    shown++;
+    var rest = countFrom(tour, idx + 1), last = rest === 0;
     bubble = document.createElement('div');
     bubble.className = 'guide-hint';
     bubble.setAttribute('role', 'note');
     bubble.innerHTML = '<div class="guide-hint-bot" aria-hidden="true"></div><div class="guide-hint-body">' +
-      '<p class="guide-hint-step">Крок ' + (idx + 1) + ' з ' + STEPS.length + '</p>' +
-      '<p class="guide-hint-text">' + STEPS[idx].text + '</p>' +
+      '<p class="guide-hint-step">Крок ' + shown + ' з ' + (shown + rest) + '</p>' +
+      '<p class="guide-hint-text">' + step.text + '</p>' +
       '<div class="guide-hint-actions"><button type="button" class="guide-hint-ok">' + (last ? 'Готово' : 'Далі') + '</button>' +
       (last ? '' : '<button type="button" class="guide-hint-off">Пропустити</button>') + '</div></div>';
     document.body.appendChild(bubble);
@@ -17207,17 +17322,48 @@ function initForLabsPage() {
     var off = bubble.querySelector('.guide-hint-off');
     if (off) off.addEventListener('click', function(){ finish(true); });
     place();
-    track('guide_tour_step_' + (idx + 1));
+    track('guide_tour_step', {guide_page: page, guide_step: shown});
+  }
+  function begin(manual){
+    tour = TOURS[page] || FALLBACK;
+    idx = 0; shown = 0; active = true; autoPending = false;
+    track('guide_tour_start', {guide_page: page, guide_manual: !!manual});
+    showStep();
+  }
+  function updateHelp(){
+    if (!help) return;
+    var cart = document.getElementById('floatingCartBtn');
+    var cartOn = !!cart && getComputedStyle(cart).display !== 'none';
+    var drawer = document.getElementById('cartDrawer');
+    var hide = active || !page || !!(drawer && drawer.classList.contains('open'));
+    help.classList.toggle('is-hidden', hide);
+    help.classList.toggle('is-raised', cartOn);
   }
   function tick(){
-    if (done) return;
-    if (!pageActive()) { if (bubble) clearBubble(); return; }
-    if (!bubble) { if (nextVisible(idx) >= 0) showStep(); } else place();
+    var p = currentPage();
+    if (p !== lastPage) {
+      lastPage = p;
+      stopTour();
+      var t = TOURS[p];
+      autoPending = !!(t && t.auto && (ALWAYS || !get(PREFIX + p)));
+    }
+    page = p;
+    updateHelp();
+    if (active) { if (!bubble) showStep(); else place(); return; }
+    if (autoPending && TOURS[p] && nextIdx(TOURS[p], 0) >= 0) begin(false);
   }
   function start(){
+    help = document.createElement('button');
+    help.type = 'button';
+    help.className = 'guide-help is-hidden';
+    help.setAttribute('aria-label', 'Потрібна підказка?');
+    help.innerHTML = '<span class="guide-help-bot" aria-hidden="true"></span><span>Потрібна підказка?</span>';
+    help.addEventListener('click', function(){ if (!active && page) begin(true); });
+    document.body.appendChild(help);
     window.addEventListener('scroll', schedule, true);
     window.addEventListener('resize', schedule);
-    timer = setInterval(tick, 300);
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && active) finish(true); });
+    setInterval(tick, 300);
     tick();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
