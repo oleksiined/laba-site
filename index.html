@@ -17132,7 +17132,7 @@ function initForLabsPage() {
       { sel: '.mega-menu-btn', text: 'У меню — усі розділи сайту, зокрема каталог досліджень і замовлення відбору проб.' },
       { sel: '.nav-status-btn', text: 'Тут можна перевірити статус замовлення за його номером.' },
       PHONE ] },
-    'services': { auto: true, steps: [
+    'services': { auto: true, ready: function(){ return !!document.querySelector('.service-row .srv-expand-arrow'); }, steps: [
       { sel: '.mat-grid', closest: '.srv-filter-block', text: 'Спочатку оберіть матеріал: ґрунт, вода, добрива, насіння, зерно чи рослини — покажу лише відповідні дослідження.' },
       { sel: '.fmt-tabs', closest: '.srv-filter-block', text: 'Тут формат послуги: «Пакети» — готові набори показників, «Окремі дослідження» — окремі показники на вибір.' },
       { sel: '#srvTaskContext', text: 'Не знаєте, що саме потрібно? Оберіть мету дослідження — і я залишу лише потрібні пакети.' },
@@ -17354,7 +17354,7 @@ function initForLabsPage() {
     page = p;
     updateHelp();
     if (active) { if (!bubble) showStep(); else place(); return; }
-    if (autoPending && TOURS[p] && nextIdx(TOURS[p], 0) >= 0) begin(false);
+    if (autoPending && TOURS[p] && nextIdx(TOURS[p], 0) >= 0 && (!TOURS[p].ready || TOURS[p].ready())) begin(false);
   }
   function start(){
     help = document.createElement('button');
