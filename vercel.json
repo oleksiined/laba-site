@@ -1,22 +1,39 @@
 {
   "functions": {
-    "api/order.js":        { "maxDuration": 10 },
-    "api/sync-catalog.js": { "maxDuration": 30 }
+    "api/order.js": {
+      "maxDuration": 10
+    },
+    "api/sync-catalog.js": {
+      "maxDuration": 30
+    },
+    "api/protocol-intake.js": {
+      "maxDuration": 30
+    }
   },
   "crons": [
     {
-      "path":     "/api/sync-catalog",
+      "path": "/api/sync-catalog",
       "schedule": "0 5 * * *"
     }
   ],
   "headers": [
     {
       "source": "/robots.txt",
-      "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
     },
     {
       "source": "/sitemap.xml",
-      "headers": [{ "key": "Content-Type", "value": "application/xml; charset=utf-8" }]
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        }
+      ]
     }
   ],
   "rewrites": [
