@@ -17258,10 +17258,14 @@ function initForLabsPage() {
     if (!ALWAYS) put(PREFIX + p);
     track(skipped ? 'guide_tour_skip' : 'guide_tour_done', {guide_page: p});
   }
+  function bottomInset(){
+    var ck = document.getElementById('cookieBanner');
+    return ck && getComputedStyle(ck).display !== 'none' ? ck.offsetHeight : 0;
+  }
   function place(){
     if (!bubble || !target) return;
     var r = target.getBoundingClientRect();
-    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight - bottomInset();
     var w = bubble.offsetWidth, h = bubble.offsetHeight, left, top, side;
     var pinned = !!target.closest('.navbar');
     if (!pinned && r.right + 14 + w <= vw - 12) {
@@ -17302,7 +17306,7 @@ function initForLabsPage() {
     adjusted = false;
     if (!target.closest('.navbar')) {
       var r = target.getBoundingClientRect();
-      if (r.top < 70 || r.bottom > window.innerHeight) target.scrollIntoView({block: 'center', behavior: 'instant'});
+      if (r.top < 70 || r.bottom > window.innerHeight - bottomInset()) target.scrollIntoView({block: 'center', behavior: 'instant'});
     }
     target.classList.add('guide-target');
     shown++;
