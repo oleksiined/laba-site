@@ -1573,18 +1573,10 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 
 /* Material tabs */
 .samp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:32px}
-.samp-tab{display:flex;align-items:center;gap:8px;padding:6px 18px 6px 7px;border-radius:var(--radius-pill);border:1.5px solid var(--border);background:var(--white);font-size:14px;font-weight:600;color:var(--text-mid);cursor:pointer;transition:border-color .15s,background .15s,color .15s;white-space:nowrap}
+.samp-tab{display:flex;align-items:center;gap:8px;padding:9px 18px;border-radius:var(--radius-pill);border:1.5px solid var(--border);background:var(--white);font-size:14px;font-weight:600;color:var(--text-mid);cursor:pointer;transition:border-color .15s,background .15s,color .15s;white-space:nowrap}
 .samp-tab:hover{border-color:var(--neon-dark);color:var(--navy)}
-.samp-tab.active{background:#edffd1;border-color:#a8e030;box-shadow:0 0 0 1.5px #a8e030;color:var(--navy)}
-.samp-tab-ic{flex-shrink:0;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
-.samp-ic-soil{background:#e3f5d0;color:#3d9a2b}
-.samp-ic-plants{background:#d5f3ec;color:#1f9d85}
-.samp-ic-water{background:#dbeafe;color:#2f7be0}
-.samp-ic-fertilizer{background:#fde6cc;color:#ee8a2b}
-.samp-ic-seeds{background:#fde0ea;color:#d9356b}
-.samp-ic-grain{background:#fdf0c0;color:#c99a10}
-.samp-ic-other{background:#e9e1fb;color:#7a56e0}
-.samp-tab-ic svg{stroke:currentColor}
+.samp-tab.active{background:#edffd1;border-color:#a8e030;color:var(--navy)}
+.samp-tab svg{flex-shrink:0}
 
 /* Content layout */
 .samp-body{display:grid;grid-template-columns:1fr 320px;gap:32px;align-items:start;padding-bottom:40px}
@@ -1666,16 +1658,6 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .samp-cta-btn{background:none;color:var(--navy);border:1.5px solid var(--navy);border-radius:var(--radius-md);padding:10px 22px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s;font-family:inherit}
 .samp-cta-btn:hover{background:var(--navy);color:var(--white)}
 
-.samp-photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;align-items:stretch}
-.samp-photo-card{display:block;padding:0;margin:0;border:1.5px solid var(--border);border-radius:var(--radius-lg);background:var(--white);overflow:hidden;cursor:zoom-in;font-family:inherit;transition:border-color .15s,box-shadow .18s,transform .18s}
-.samp-photo-card:hover{border-color:#a8e030;box-shadow:0 6px 20px rgba(0,0,0,.09);transform:translateY(-2px)}
-.samp-photo-card:focus-visible{outline:2px solid #a8e030;outline-offset:2px}
-.samp-photo-card img{display:block;width:100%;height:auto}
-.samp-photo-note{margin-top:0;align-self:center}
-.samp-zoom{display:none;position:fixed;inset:0;z-index:1000;background:rgba(15,20,25,.82);align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
-.samp-zoom.open{display:flex}
-.samp-zoom img{max-width:min(1100px,100%);max-height:100%;width:auto;height:auto;border-radius:var(--radius-lg);background:var(--white);box-shadow:0 12px 48px rgba(0,0,0,.4)}
-.samp-zoom-close{position:absolute;top:16px;right:16px;width:40px;height:40px;border:none;border-radius:50%;background:var(--white);color:var(--navy);display:flex;align-items:center;justify-content:center;cursor:pointer}
 /* Tab panels (show/hide) */
 .samp-panel{display:none}
 .samp-panel.active{display:block}
@@ -1691,7 +1673,7 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .samp-ill-line{padding:10px 14px 14px;font-size:9px;color:#ccc;line-height:1.8;letter-spacing:2px;font-family:monospace}
 /* responsive */
 @media(max-width:900px){.samp-body{grid-template-columns:1fr}.samp-sidebar{position:static}.samp-step-img{display:none}.samp-steps-area{flex-direction:column}.samp-illustration{display:none}.samp-wrap{padding:0 16px 0}.samp-header h1{font-size:26px}}
-@media(max-width:600px){.samp-photo-grid{grid-template-columns:1fr}.samp-photo-note{align-self:stretch}.samp-tabs{gap:6px}.samp-tab{font-size:13px;padding:7px 12px}.samp-cta-inner{flex-direction:column;gap:16px}.samp-cta-btn{width:100%;text-align:center}}
+@media(max-width:600px){.samp-tabs{gap:6px}.samp-tab{font-size:13px;padding:7px 12px}.samp-cta-inner{flex-direction:column;gap:16px}.samp-cta-btn{width:100%;text-align:center}}
 
 /* ════════════════════════════════════════
    BLOG / АГРОНОМІЧНИЙ ГІД
@@ -5507,31 +5489,31 @@ main{flex:1}
   <!-- Material tabs -->
   <div class="samp-tabs">
     <button class="samp-tab active" data-mat="soil" onclick="sampSwitchTab('soil',this)">
-      <span class="samp-tab-ic samp-ic-soil"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12M12 12C12 7 7 4 3 6M12 12C12 7 17 4 21 6M3 6C3 10 7 14 12 14M21 6C21 10 17 14 12 14M12 14V22"/></svg></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12M12 12C12 7 7 4 3 6M12 12C12 7 17 4 21 6M3 6C3 10 7 14 12 14M21 6C21 10 17 14 12 14M12 14V22"/></svg>
       Ґрунт
     </button>
     <button class="samp-tab" data-mat="plants" onclick="sampSwitchTab('plants',this)">
-      <span class="samp-tab-ic samp-ic-plants"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V2M12 2C12 2 6 6 6 13M12 2C12 2 18 6 18 13M6 13C6 18 9 21 12 22M18 13C18 18 15 21 12 22"/></svg></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V2M12 2C12 2 6 6 6 13M12 2C12 2 18 6 18 13M6 13C6 18 9 21 12 22M18 13C18 18 15 21 12 22"/></svg>
       Рослини
     </button>
     <button class="samp-tab" data-mat="water" onclick="sampSwitchTab('water',this)">
-      <span class="samp-tab-ic samp-ic-water"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
       Вода
     </button>
     <button class="samp-tab" data-mat="fertilizer" onclick="sampSwitchTab('fertilizer',this)">
-      <span class="samp-tab-ic samp-ic-fertilizer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18"/></svg></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18"/></svg>
       Добрива
     </button>
     <button class="samp-tab" data-mat="seeds" onclick="sampSwitchTab('seeds',this)">
-      <span class="samp-tab-ic samp-ic-seeds"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="5" ry="8"/><path d="M12 4C12 4 8 2 5 5M12 4C12 4 16 2 19 5"/></svg></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="5" ry="8"/><path d="M12 4C12 4 8 2 5 5M12 4C12 4 16 2 19 5"/></svg>
       Насіння
     </button>
     <button class="samp-tab" data-mat="grain" onclick="sampSwitchTab('grain',this)">
-      <span class="samp-tab-ic samp-ic-grain"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12M7 7C7 9.76 9.24 12 12 12S17 9.76 17 7 14.76 2 12 2 7 4.24 7 7zM4 17C4 19.76 6.24 22 9 22M20 17C20 19.76 17.76 22 15 22"/></svg></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12M7 7C7 9.76 9.24 12 12 12S17 9.76 17 7 14.76 2 12 2 7 4.24 7 7zM4 17C4 19.76 6.24 22 9 22M20 17C20 19.76 17.76 22 15 22"/></svg>
       Зерно
     </button>
     <button class="samp-tab" data-mat="other" onclick="sampSwitchTab('other',this)">
-      <span class="samp-tab-ic samp-ic-other"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
       Інші матеріали
     </button>
   </div>
@@ -5542,35 +5524,55 @@ main{flex:1}
       <!-- Left -->
       <div class="samp-content-wrap">
         <div class="samp-content-heading">
-          <h2>Почнімо з ґрунту: як відібрати зразок правильно?</h2>
-          <p>Кілька простих правил відбору, які допоможуть отримати максимально точну характеристику вашого ґрунту.</p>
+          <h2>Як відібрати ґрунт</h2>
+          <p>Чотири кроки від підготовки до відправлення.</p>
         </div>
-        <div class="samp-photo-grid">
-            <button type="button" class="samp-photo-card" onclick="sampZoomOpen(this)" aria-label="Збільшити: Крок 1. Оберіть ділянку для відбору">
-              <img src="/img/sampling/soil-card-1.webp" alt="Крок 1. Оберіть ділянку для відбору" width="1100" height="733" loading="lazy" decoding="async">
-            </button>
-            <button type="button" class="samp-photo-card" onclick="sampZoomOpen(this)" aria-label="Збільшити: Крок 2. Підготуйте необхідні інструменти">
-              <img src="/img/sampling/soil-card-2.webp" alt="Крок 2. Підготуйте необхідні інструменти" width="1100" height="733" loading="lazy" decoding="async">
-            </button>
-            <button type="button" class="samp-photo-card" onclick="sampZoomOpen(this)" aria-label="Збільшити: Крок 3. Визначте точки відбору">
-              <img src="/img/sampling/soil-card-3.webp" alt="Крок 3. Визначте точки відбору" width="1100" height="733" loading="lazy" decoding="async">
-            </button>
-            <button type="button" class="samp-photo-card" onclick="sampZoomOpen(this)" aria-label="Збільшити: Крок 4. Відберіть ґрунт на однаковій глибині">
-              <img src="/img/sampling/soil-card-4.webp" alt="Крок 4. Відберіть ґрунт на однаковій глибині" width="1100" height="733" loading="lazy" decoding="async">
-            </button>
-            <button type="button" class="samp-photo-card" onclick="sampZoomOpen(this)" aria-label="Збільшити: Крок 5. Уникайте нетипових місць для відбору">
-              <img src="/img/sampling/soil-card-5.webp" alt="Крок 5. Уникайте нетипових місць для відбору" width="1100" height="733" loading="lazy" decoding="async">
-            </button>
-            <button type="button" class="samp-photo-card" onclick="sampZoomOpen(this)" aria-label="Збільшити: Крок 6. Обʼєднайте та перемішайте проби">
-              <img src="/img/sampling/soil-card-6.webp" alt="Крок 6. Обʼєднайте та перемішайте проби" width="1100" height="733" loading="lazy" decoding="async">
-            </button>
-            <button type="button" class="samp-photo-card" onclick="sampZoomOpen(this)" aria-label="Збільшити: Кроки 7 і 8. Підготуйте зразок до пакування, підпишіть і передайте його до LABA">
-              <img src="/img/sampling/soil-card-7.webp" alt="Кроки 7 і 8. Підготуйте зразок до пакування, підпишіть і передайте його до LABA" width="1100" height="733" loading="lazy" decoding="async">
-            </button>
-            <div class="samp-note samp-photo-note">
-              <div class="samp-note-icon">i</div>
-              Кількість матеріалу та умови відбору залежать від дослідження.
+        <div class="samp-steps-area">
+          <div class="samp-steps">
+            <div class="samp-step">
+              <div class="samp-step-num">01</div>
+              <div class="samp-step-body">
+                <div class="samp-step-title">Підготуйтеся до відбору</div>
+                <p class="samp-step-desc">Перевірте вимоги до дослідження. Підготуйте інструмент, тару та етикетку.</p>
+              </div>
             </div>
+            <div class="samp-step">
+              <div class="samp-step-num">02</div>
+              <div class="samp-step-body">
+                <div class="samp-step-title">Відберіть зразок</div>
+                <p class="samp-step-desc">Дотримуйтеся обраної схеми та глибини відбору. Не змішуйте матеріал із різних ділянок і глибин.</p>
+              </div>
+            </div>
+            <div class="samp-step">
+              <div class="samp-step-num">03</div>
+              <div class="samp-step-body">
+                <div class="samp-step-title">Упакуйте й підпишіть</div>
+                <p class="samp-step-desc">Зазначте назву зразка, ділянку, глибину та дату відбору. Назва має збігатися з назвою у замовленні.</p>
+              </div>
+            </div>
+            <div class="samp-step">
+              <div class="samp-step-num">04</div>
+              <div class="samp-step-body">
+                <div class="samp-step-title">Надішліть до лабораторії</div>
+                <p class="samp-step-desc">Дотримуйтеся умов зберігання й доставки, зазначених у PDF-інструкції.</p>
+                <div class="samp-step-addr">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8zM5.5 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18.5 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>
+                  Адресу доставки отримаєте після підтвердження замовлення.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="samp-illustration">
+            <div class="samp-ill-bag-inner">
+              <div class="samp-ill-bag-top"><div class="samp-ill-bag-clip"></div></div>
+              <div class="samp-ill-bag-label"><strong>Поле 5 — ділянка 3</strong><br>Ґрунт 0–30 см<br><span style="color:#aaa">Дата: ___________</span></div>
+              <div class="samp-ill-line">_ _ _ _ _ _ _ _ _ _<br>_ _ _ _ _ _ _ _ _ _</div>
+            </div>
+          </div>
+        </div>
+        <div class="samp-note">
+          <div class="samp-note-icon">i</div>
+          Кількість матеріалу та умови відбору залежать від дослідження.
         </div>
 
         <!-- FAQ -->
@@ -5645,13 +5647,6 @@ main{flex:1}
       </div>
     </div>
 
-  </div>
-
-  <div class="samp-zoom" id="samp-zoom" onclick="sampZoomClose()" role="dialog" aria-modal="true" aria-label="Збільшене фото кроку">
-    <button type="button" class="samp-zoom-close" onclick="sampZoomClose()" aria-label="Закрити">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-    <img id="samp-zoom-img" src="" alt="">
   </div>
 
   <!-- ── PANEL: Рослини ── -->
@@ -7070,23 +7065,6 @@ function sampCopyLink(btn) {
     setTimeout(function(){ btn.innerHTML = orig; }, 2000);
   }).catch(function(){});
 }
-function sampZoomOpen(btn) {
-  var img = btn.querySelector('img');
-  var z = document.getElementById('samp-zoom');
-  var zi = document.getElementById('samp-zoom-img');
-  if (!img || !z || !zi) return;
-  zi.src = img.currentSrc || img.src;
-  zi.alt = img.alt;
-  z.classList.add('open');
-  document.body.style.overflow = 'hidden';
-}
-function sampZoomClose() {
-  var z = document.getElementById('samp-zoom');
-  if (!z) return;
-  z.classList.remove('open');
-  document.body.style.overflow = '';
-}
-document.addEventListener('keydown', function(e) { if (e.key === 'Escape') sampZoomClose(); });
 function sampFaqToggle(qEl) {
   const item = qEl.closest('.samp-faq-item');
   item.classList.toggle('open');
