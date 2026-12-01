@@ -87,6 +87,27 @@ module.exports = async function handler(req, res) {
   }
   // payment_status is an alias for payment (DB column name)
   if ('payment_status' in fields) update['payment'] = fields['payment_status'];
+  // Дані відправлення (вводяться вручну в адмінці): лише відомі ключі, рядки з обмеженою довжиною
+  if ('shipment' in fields) {
+    const sh = fields.shipment;
+    if (sh === null) {
+      update.shipment = null;
+    } else if (sh && typeof sh === 'object' && !Array.isArray(sh)) {
+      const clean = {};
+      for (const k of ['ttn', 'sender', 'shipped_at', 'received_at']) {
+        const v = sh[k];
+        if (v == null || v === '') { clean[k] = ''; continue; }
+        if (typeof v !== 'string' || v.length > 200) return res.status(400).json({ error: 'Invalid shipment.' + k });
+        clean[k] = v.trim();
+      }
+      for (const k of ['shipped_at', 'received_at']) {
+        if (clean[k] && !/^\d{4}-\d{2}-\d{2}$/.test(clean[k])) return res.status(400).json({ error: 'Invalid shipment.' + k });
+      }
+      update.shipment = clean;
+    } else {
+      return res.status(400).json({ error: 'Invalid shipment' });
+    }
+  }
   if (!Object.keys(update).length) return res.status(400).json({ error: 'No fields to update' });
 
   const host = new URL(url).hostname;
