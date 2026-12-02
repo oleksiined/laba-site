@@ -2122,6 +2122,17 @@ button{font-family:inherit;cursor:pointer;border:none;background:none}
 main{flex:1}
 .container{max-width:1240px;margin:0 auto;padding:28px 24px 48px}
 .cart-grid{display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start}
+/* Кошик на мобільних: закріплена кнопка «Налаштувати зразки» з підсумком */
+.cart-sticky{display:none}
+@media(max-width:600px){
+  .cart-sticky{display:flex;align-items:center;gap:12px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1150;background:#fff;border:1px solid var(--bd);border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+  .cart-sticky-sum{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+  .cart-sticky-lbl{font-size:12px;color:var(--t3)}
+  .cart-sticky-total{font-size:18px;font-weight:800;color:var(--t1);white-space:nowrap}
+  .cart-sticky .btn-primary{flex:1;white-space:nowrap;padding:13px 14px}
+  #page-checkout .container{padding-bottom:110px!important}
+}
+
 .cart-heading{font-size:28px;font-weight:700;color:var(--t1);margin-bottom:3px}
 .cart-meta-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
 .cart-meta{font-size:14px;color:var(--t3)}
@@ -10962,6 +10973,10 @@ function renderSidebar(gs, tt) {
       <p class="help-hours">Пн–Пт, 09:00–18:00</p>
     </div>
   </div>
+</div>
+<div class="cart-sticky" id="cartSticky">
+  <div class="cart-sticky-sum"><span class="cart-sticky-lbl">${hasDiscount ? 'До сплати' : 'Разом'} · ${nc_noun(tt.n)}</span><span class="cart-sticky-total">${nc_fmt(tt.grand)}</span></div>
+  <button class="btn-primary" onclick="goCheckout()">Налаштувати зразки →</button>
 </div>`;
 }
 
@@ -17553,7 +17568,9 @@ function initForLabsPage() {
     var cart = document.getElementById('floatingCartBtn');
     var cartOn = !!cart && getComputedStyle(cart).display !== 'none';
     var drawer = document.getElementById('cartDrawer');
-    var hide = active || !page || page === 'about' || !!(welcomeEl && !welcomeEl.getAttribute('data-landing')) || !!(drawer && drawer.classList.contains('open'));
+    var sticky = document.getElementById('cartSticky');
+    var stickyOn = !!sticky && sticky.getClientRects().length > 0;
+    var hide = active || stickyOn || !page || page === 'about' || !!(welcomeEl && !welcomeEl.getAttribute('data-landing')) || !!(drawer && drawer.classList.contains('open'));
     help.classList.toggle('is-hidden', hide);
     help.classList.toggle('is-raised', cartOn);
     // Cookie-картка не піднімає Guide: він стоїть там само, як кнопка «Перейти до кошику»
