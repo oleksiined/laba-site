@@ -17181,7 +17181,7 @@ function initForLabsPage() {
   function tick(){
     var age = Date.now() - startedAt;
     if (age > 180000) { stop(); return; }
-    if (age >= 12000 && canShowNow()) show();
+    if (age >= 5000 && canShowNow()) show();
   }
   window.welcomeClose = function(){
     var el = document.getElementById('welcomePromo');
@@ -17206,7 +17206,7 @@ function initForLabsPage() {
     if (window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches) {
       document.addEventListener('mouseout', function(e){
         if (shown || e.relatedTarget || e.clientY > 0) return;
-        if (Date.now() - startedAt >= 6000 && canShowNow()) show();
+        if (Date.now() - startedAt >= 3000 && canShowNow()) show();
       });
     }
   }
