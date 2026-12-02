@@ -7482,10 +7482,10 @@ function changeRowQty(code,delta){
   const btn=document.getElementById('rdec-'+code);
   if(btn) btn.disabled = rowQty[code]<=1;
 }
-function toggleRowExpand(safeCode){
+function toggleRowExpand(safeCode, forceOpen){
   const row=document.getElementById('srow-'+safeCode);
   if(!row) return;
-  row.classList.toggle('expanded');
+  if(forceOpen===true) row.classList.add('expanded'); else row.classList.toggle('expanded');
   const arrow=document.getElementById('sarrow-'+safeCode);
   if(arrow){
     const svg=arrow.querySelector('svg');
@@ -7495,7 +7495,8 @@ function toggleRowExpand(safeCode){
   try {
     const slug=row.dataset.slug||safeCode;
     if(row.classList.contains('expanded')){
-      history.pushState({page: currentPage, card: slug}, '', '/services?card='+slug);
+      if(forceOpen===true) history.replaceState({page: currentPage, card: slug}, '', '/services?card='+slug);
+      else history.pushState({page: currentPage, card: slug}, '', '/services?card='+slug);
     } else {
       history.pushState({page: currentPage}, '', '/' + (currentPage === 'home' ? '' : currentPage));
     }
@@ -7531,6 +7532,38 @@ function openCardFromHash(){
   const arrow=document.getElementById('sarrow-'+safeCode);
   if(arrow){ const svg=arrow.querySelector('svg'); if(svg) svg.style.transform='rotate(180deg)'; }
   setTimeout(()=>row.scrollIntoView({behavior:'smooth',block:'center'}),120);
+}
+
+// Пряме посилання на дослідження: /services?card=<slug> відкриває його «Детальніше».
+// Каталог вантажиться асинхронно, тому чекаємо на рядки; якщо картки немає у поточному
+// фільтрі — показуємо весь каталог. Невідомий slug: просто лишається каталог.
+function openCardBySlug(slug){
+  slug = String(slug||'').replace(/[^a-zA-Z0-9-]/g,'');
+  if(!slug) return;
+  var tries = 0, reset = false;
+  (function step(){
+    var list = document.getElementById('serviceList');
+    var row = list && list.querySelector('.service-row[data-slug="'+slug+'"]');
+    if(!row && list && list.querySelector('.service-row') && !reset){
+      reset = true;
+      srvMat=''; srvFmt='all'; srvTask='all'; searchQ=''; currentMaterial='';
+      document.querySelectorAll('.mat-btn,.fmt-tab,.srv-task-pill').forEach(function(b){ b.classList.remove('active'); });
+      var si=document.getElementById('searchInput'); if(si) si.value='';
+      document.getElementById('allResearchBtn')?.classList.add('active');
+      document.getElementById('seasonalBtn')?.classList.remove('active');
+      var ctx=document.getElementById('srvTaskContext'); if(ctx) ctx.style.display='none';
+      try { renderTaskFilter(); } catch(e) {}
+      render();
+      row = list.querySelector('.service-row[data-slug="'+slug+'"]');
+    }
+    if(row){
+      var safeCode = row.id.replace('srow-','');
+      if(!row.classList.contains('expanded') && row.querySelector('.srv-collapsed-row[onclick], .srv-expand-btn, [onclick*="toggleRowExpand"]')) toggleRowExpand(safeCode, true);
+      setTimeout(function(){ row.scrollIntoView({behavior:'smooth', block:'center'}); }, 150);
+      return;
+    }
+    if(++tries < 60) setTimeout(step, 250);
+  })();
 }
 
 // Клік на корзину — миттєво додає 1 зразок, показує лічильник
@@ -9415,9 +9448,10 @@ function showToast(msg,ms=2500){
       var _btn = document.querySelector('.samp-tab[data-mat="' + _mat + '"]');
       if(_btn) sampSwitchTab(_mat, _btn);
     } else if (path === '/services' || path === '/services/') {
-      navigate('services');
+      // navigate() перезаписує адресу на /services, тому читаємо ?card= ДО нього
       var _cardParam = new URLSearchParams(window.location.search).get('card');
-      if(_cardParam) { setTimeout(function(){ var _r=document.querySelector('[data-slug="'+_cardParam+'"]'); if(_r) _r.click(); },200); }
+      navigate('services');
+      if(_cardParam) openCardBySlug(_cardParam);
     } else if (path !== '/' && path !== '') {
       var _pg = path.replace(/^\//, '').replace(/\/$/, '');
       if(_ALL_PAGES.includes(_pg)) navigate(_pg); else _show404();
