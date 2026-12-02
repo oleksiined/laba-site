@@ -2013,7 +2013,7 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .welcome-code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:10px 12px 10px 16px;border:1.5px dashed var(--neon-dark);border-radius:12px;background:#f5ffe0}
 .welcome-code b{font-size:20px;letter-spacing:1.5px}
 .welcome-copy{padding:6px 12px;border:1.5px solid var(--border);border-radius:var(--radius-pill);background:#fff;color:var(--navy);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
-@media (max-width:600px){.welcome-ov{align-items:flex-end;padding:12px;background:none;pointer-events:none}.welcome-card{width:100%;padding:20px 18px 16px;pointer-events:auto}.welcome-title{font-size:20px}.welcome-text{margin-bottom:12px}}
+@media (max-width:600px){.welcome-ov{align-items:flex-end;padding:12px;background:none;pointer-events:none}.welcome-card{width:100%;padding:20px 18px 16px;pointer-events:auto}.welcome-title{font-size:20px}.welcome-text{margin-bottom:12px}.welcome-ov.welcome-top{align-items:flex-start}}
 </style>
 <style>
 /* ════════════════════════════════════════
@@ -17165,8 +17165,6 @@ function initForLabsPage() {
   function canShowNow(){
     if (shown || document.visibilityState === 'hidden') return false;
     if (typeof currentPage === 'undefined' || !PAGES[currentPage]) return false;
-    var cb = document.getElementById('cookieBanner');
-    if (cb && cb.style.display === 'block') return false;
     return true;
   }
   function stop(){ if (timer) { clearInterval(timer); timer = null; } }
@@ -17175,6 +17173,8 @@ function initForLabsPage() {
     if (!el) return;
     shown = true; stop();
     lsSet(K_DONE, String(Date.now()));
+    var cb = document.getElementById('cookieBanner');
+    if (cb && cb.style.display === 'block') el.classList.add('welcome-top');
     el.classList.add('vis');
     track('welcome_promo_view');
   }
