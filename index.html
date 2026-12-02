@@ -360,26 +360,6 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .srv-results{}
 .srv-results-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)}
 .srv-results-count{font-size:14px;font-weight:600;color:var(--text)}
-/* Мобільний каталог: фільтри згорнуті в кнопку «Фільтри», рядок «Фільтри · Сортування» закріплений */
-.srv-filters-btn{display:none}
-@media(max-width:600px){
-  .srv-sidebar > div:first-child{flex-direction:row!important;gap:8px!important;padding:8px 12px 4px!important}
-  #seasonalBtn,#allResearchBtn{flex:1 1 0!important;width:auto!important;padding:9px 10px!important}
-  #seasonalBtn > svg:last-child,#allResearchBtn > svg:last-child{display:none!important}
-  #seasonalBtn > div,#allResearchBtn > div{gap:6px!important}
-  #seasonalBtn > div > div,#allResearchBtn > div > div{font-size:12px!important;white-space:nowrap}
-  .mat-btn{min-height:58px!important}
-  .mat-btn svg{width:24px!important;height:24px!important}
-  #srvTaskContext:not(.m-open){display:none!important}
-  #srvTaskContext.m-open{margin:0 0 10px;padding:0 0 12px}
-  .srv-results-bar{position:sticky;top:68px;z-index:90;background:#fff;margin-bottom:10px;padding-top:8px;padding-bottom:8px}
-  .srv-results-count{display:none}
-  .srv-filters-btn{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--border);border-radius:10px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--navy);background:var(--white);cursor:pointer;font-family:inherit}
-  .srv-filters-btn.open{border-color:var(--neon-dark);background:#f5ffe0}
-  .srv-filters-count{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--neon);color:#242729;font-size:11px;font-weight:800;align-items:center;justify-content:center;box-sizing:border-box}
-  .srv-filters-btn.has-count .srv-filters-count{display:inline-flex}
-}
-
 .srv-sort{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-mid);position:relative}
 .srv-sort-btn{display:flex;align-items:center;gap:8px;border:1.5px solid var(--border);border-radius:10px;padding:7px 14px;font-size:13px!important;font-weight:500;color:var(--text);background:var(--white);cursor:pointer;outline:none;white-space:nowrap;transition:border-color .15s}
 .srv-sort-btn:hover{border-color:#b0b8c0}
@@ -3644,6 +3624,26 @@ main{flex:1}
 #page-for-labs .hero{padding-top:56px}
 @media(max-width:768px){
   #page-checkout .container,#page-nc-confirm .container,#page-os-confirm .container,#page-payment .payment-layout,#page-contract .contract-layout,#page-contacts .contacts-layout,#page-methods .mcat-header,#page-article .article-with-toc,#page-sampling .samp-header,#page-order-sampling .os-header,#page-for-labs .hero{padding-top:32px}
+}
+
+/* Мобільний каталог: фільтри згорнуті в кнопку «Фільтри», рядок «Фільтри · Сортування» закріплений */
+.srv-filters-btn{display:none}
+@media(max-width:600px){
+  .srv-sidebar > div:first-child{flex-direction:row!important;gap:8px!important;padding:8px 12px 4px!important}
+  #seasonalBtn,#allResearchBtn{flex:1 1 0!important;width:auto!important;padding:9px 10px!important}
+  #seasonalBtn > svg:last-child,#allResearchBtn > svg:last-child{display:none!important}
+  #seasonalBtn > div,#allResearchBtn > div{gap:6px!important}
+  #seasonalBtn > div > div,#allResearchBtn > div > div{font-size:12px!important;white-space:nowrap}
+  .mat-btn{min-height:58px!important}
+  .mat-btn svg{width:24px!important;height:24px!important}
+  #srvTaskContext:not(.m-open){display:none!important}
+  #srvTaskContext.m-open{margin:0 0 10px;padding:0 0 12px}
+  .srv-results-bar{position:sticky;top:68px;z-index:90;background:#fff;margin-bottom:10px;padding-top:8px;padding-bottom:8px}
+  .srv-results-count{display:none}
+  .srv-filters-btn{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--border);border-radius:10px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--navy);background:var(--white);cursor:pointer;font-family:inherit}
+  .srv-filters-btn.open{border-color:var(--neon-dark);background:#f5ffe0}
+  .srv-filters-count{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--neon);color:#242729;font-size:11px;font-weight:800;align-items:center;justify-content:center;box-sizing:border-box}
+  .srv-filters-btn.has-count .srv-filters-count{display:inline-flex}
 }
 </style>
 <script src="https://unpkg.com/lucide@0.477.0/dist/umd/lucide.min.js"></script>
