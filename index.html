@@ -17147,8 +17147,8 @@ function initForLabsPage() {
   var PHONE = { sel: 'a.nav-icon-btn[href^="tel:"]', text: 'Потрібна жива допомога? Зателефонуйте: +380 67 181 99 67 (Пн–Пт, 09:00–18:00).' };
   var TOURS = {
     'home': { auto: true, steps: [
-      { sel: '#homeSearchBar', text: 'Почніть із пошуку: введіть назву дослідження, код аналізу або проблему — підкажу варіанти.' },
-      { sel: '#page-home .btn-primary', text: 'Або одразу відкрийте каталог: у ньому всі аналізи ґрунту, води, добрив, насіння, зерна та рослин.' },
+      { sel: '#page-home .btn-primary', text: 'Почніть із каталогу: у ньому всі аналізи ґрунту, води, добрив, насіння, зерна та рослин.' },
+      { sel: '#homeSearchBar', text: 'Або знайдіть потрібне пошуком: введіть назву дослідження, код аналізу чи проблему — підкажу варіанти.' },
       { sel: '.mega-menu-btn', text: 'У меню — усі розділи сайту, зокрема каталог досліджень і замовлення відбору проб.' },
       { sel: '.nav-status-btn', text: 'Тут можна перевірити статус замовлення за його номером.' },
       PHONE ] },
@@ -17439,7 +17439,7 @@ function initForLabsPage() {
       welcomeAnswer = '';
       autoPending = false;
       var fresh = !!(t && t.auto && !shownPages[p] && (forced || !get(SEEN_KEY + p)));
-      greetPending = fresh && !t.direct;
+      greetPending = fresh && !t.direct && p === 'home';
       autoPending = fresh && !!t.direct;
     }
     page = p;
