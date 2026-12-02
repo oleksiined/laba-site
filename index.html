@@ -1989,6 +1989,20 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
   #floatingCartBtn{right:auto!important;left:50%!important;transform:translateX(-50%)!important}
 }
 
+
+.cookie-card{position:fixed;left:16px;bottom:16px;z-index:99999;width:min(340px,calc(100vw - 32px));box-sizing:border-box;padding:18px 18px 16px;background:#fff;color:var(--navy);border:1px solid var(--border);border-radius:18px;box-shadow:0 8px 32px rgba(0,0,0,.18);font-family:inherit}
+.cookie-card-title{margin:0 0 6px;font-size:16px;font-weight:700;line-height:1.3}
+.cookie-card-text{margin:0 0 8px;font-size:13px;line-height:1.45;color:var(--text-mid)}
+.cookie-card-more{display:inline-block;margin-bottom:12px;font-size:13px;font-weight:500;color:var(--navy);text-decoration:underline;cursor:pointer}
+.cookie-card-details{margin:0 0 12px;padding:10px 12px;background:var(--bg);border-radius:10px;font-size:12px;line-height:1.45;color:var(--text-mid)}
+.cookie-card-details[hidden]{display:none}
+.cookie-card-actions{display:flex;gap:10px}
+.cookie-btn{flex:1;min-height:40px;padding:10px 8px;border-radius:var(--radius-pill);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
+.cookie-btn-no{background:#fff;color:var(--navy);border:1.5px solid var(--border)}
+.cookie-btn-no:hover{border-color:var(--neon-dark);background:#f5ffe0}
+.cookie-btn-yes{background:var(--neon);color:var(--navy);border:1.5px solid var(--neon)}
+.cookie-btn-yes:hover{background:var(--neon-dark);border-color:var(--neon-dark)}
+@media (max-width:600px){.cookie-card{left:12px;right:12px;bottom:12px;width:auto}}
 </style>
 <style>
 /* ════════════════════════════════════════
@@ -3546,16 +3560,14 @@ main{flex:1}
 <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
 </head>
 <body>
-<div id="cookieBanner" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#1A2937;color:#fff;padding:14px 20px;box-shadow:0 -4px 20px rgba(0,0,0,.18);font-family:inherit;font-size:13px;line-height:1.5">
-  <div style="max-width:900px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-    <div style="flex:1;min-width:200px">
-      🍪 Ми використовуємо cookies для аналітики та маркетингу (Meta Pixel, Microsoft Clarity). Технічні cookies (GTM, Sentry) активні завжди.
-      <a href="#" onclick="navigate('oferta');closeCookieBanner();return false" style="color:#99CEE0;text-decoration:underline;margin-left:4px">Детальніше</a>
-    </div>
-    <div style="display:flex;gap:8px;flex-shrink:0">
-      <button onclick="cookieDecline()" style="padding:8px 16px;border:1.5px solid rgba(255,255,255,.35);border-radius:7px;background:transparent;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Відхилити</button>
-      <button onclick="cookieAccept()" style="padding:8px 18px;border:none;border-radius:7px;background:#99CEE0;color:#1A2937;font-size:13px;font-weight:700;cursor:pointer">Прийняти</button>
-    </div>
+<div id="cookieBanner" class="cookie-card" role="dialog" aria-label="Налаштування cookies" style="display:none">
+  <p class="cookie-card-title">Трохи cookies</p>
+  <p class="cookie-card-text">Необхідні — для роботи сайту. Інші — для аналітики та реклами, лише за вашою згодою.</p>
+  <a href="#" class="cookie-card-more" aria-expanded="false" onclick="cookieDetails(this);return false">Детальніше</a>
+  <p class="cookie-card-details" hidden>Необхідні, активні завжди: Google Tag Manager і Sentry. За вашою згодою: Meta Pixel і Microsoft Clarity (аналітика та реклама).</p>
+  <div class="cookie-card-actions">
+    <button type="button" class="cookie-btn cookie-btn-no" onclick="cookieDecline()">Лише необхідні</button>
+    <button type="button" class="cookie-btn cookie-btn-yes" onclick="cookieAccept()">Прийняти всі</button>
   </div>
 </div>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MNNXS2VS" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -17058,6 +17070,13 @@ function initForLabsPage() {
     try { localStorage.setItem(COOKIE_KEY, 'declined'); } catch(e) {}
     disableMarketingCookies();
     closeCookieBanner();
+  };
+  window.cookieDetails = function(a){
+    var d = document.querySelector('#cookieBanner .cookie-card-details');
+    if(!d) return;
+    var open = d.hasAttribute('hidden');
+    if(open) d.removeAttribute('hidden'); else d.setAttribute('hidden','');
+    a.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
   window.closeCookieBanner = function(){
     var b = document.getElementById('cookieBanner');
