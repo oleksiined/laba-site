@@ -2003,6 +2003,17 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .cookie-btn-yes{background:var(--neon);color:var(--navy);border:1.5px solid var(--neon)}
 .cookie-btn-yes:hover{background:var(--neon-dark);border-color:var(--neon-dark)}
 @media (max-width:600px){.cookie-card{left:12px;right:12px;bottom:12px;width:auto}}
+.welcome-ov{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(23,25,27,.45)}
+.welcome-ov.vis{display:flex}
+.welcome-card{position:relative;width:min(400px,100%);box-sizing:border-box;padding:26px 24px 22px;background:#fff;color:var(--navy);border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:inherit}
+.welcome-x{position:absolute;top:10px;right:12px;width:32px;height:32px;border:0;background:none;font-size:24px;line-height:1;color:var(--text-mid);cursor:pointer}
+.welcome-badge{display:inline-block;padding:4px 10px;border-radius:var(--radius-pill);background:var(--neon);font-size:12px;font-weight:800}
+.welcome-title{margin:12px 0 6px;font-size:24px;line-height:1.2;font-weight:800;font-family:'Manrope',system-ui,sans-serif}
+.welcome-text{margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--text-mid)}
+.welcome-code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:10px 12px 10px 16px;border:1.5px dashed var(--neon-dark);border-radius:12px;background:#f5ffe0}
+.welcome-code b{font-size:20px;letter-spacing:1.5px}
+.welcome-copy{padding:6px 12px;border:1.5px solid var(--border);border-radius:var(--radius-pill);background:#fff;color:var(--navy);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+@media (max-width:600px){.welcome-ov{align-items:flex-end;padding:12px;background:none;pointer-events:none}.welcome-card{width:100%;padding:20px 18px 16px;pointer-events:auto}.welcome-title{font-size:20px}.welcome-text{margin-bottom:12px}}
 </style>
 <style>
 /* ════════════════════════════════════════
@@ -3560,6 +3571,19 @@ main{flex:1}
 <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
 </head>
 <body>
+<div id="welcomePromo" class="welcome-ov" role="dialog" aria-labelledby="welcomeTitle">
+  <div class="welcome-card">
+    <button type="button" class="welcome-x" aria-label="Закрити" onclick="welcomeClose()">&times;</button>
+    <span class="welcome-badge">Для нових клієнтів</span>
+    <p class="welcome-title" id="welcomeTitle">Знижка 15% на замовлення</p>
+    <p class="welcome-text">Ласкаво просимо до LABA. Скористайтесь промокодом, і ми підставимо його в кошику автоматично.</p>
+    <div class="welcome-code"><b>LABA15</b><button type="button" class="welcome-copy" onclick="welcomeCopy(this)">Скопіювати</button></div>
+    <div class="cookie-card-actions">
+      <button type="button" class="cookie-btn cookie-btn-no" onclick="welcomeClose()">Не зараз</button>
+      <button type="button" class="cookie-btn cookie-btn-yes" onclick="welcomeClaim()">Забрати знижку</button>
+    </div>
+  </div>
+</div>
 <div id="cookieBanner" class="cookie-card" role="dialog" aria-label="Налаштування cookies" style="display:none">
   <p class="cookie-card-title">Трохи cookies</p>
   <p class="cookie-card-text">Необхідні — для роботи сайту. Інші — для аналітики та реклами, лише за вашою згодою.</p>
@@ -6017,6 +6041,7 @@ let samples = [];
 // ── GTM dataLayer helper ──────────────────────────────────────
 window.dataLayer = window.dataLayer || [];
 function _dl(event, ecommerceData) {
+  if (event === 'purchase') { try { localStorage.removeItem('laba_welcome_code'); } catch(e) {} }
   window.dataLayer.push({ ecommerce: null }); // clear previous
   const payload = { event };
   if (ecommerceData) payload.ecommerce = ecommerceData;
@@ -10709,6 +10734,7 @@ function nc_render() {
   renderGroups(gs);
   renderSidebar(gs, tt);
   nc_updateStepbars();
+  nc_autoWelcome(tt);
   const _cb = document.getElementById('cart-badge'); if (_cb) _cb.textContent = tt.n;
   const _nb = document.getElementById('navBadge');
   if (_nb) { _nb.textContent = tt.n; _nb.classList.toggle('show', tt.n > 0); }
@@ -11157,10 +11183,32 @@ async function nc_applyPromo() {
   }
 }
 function nc_cancelPromo() {
+  try { if (localStorage.getItem('laba_welcome_code') === NC_S.promo) localStorage.removeItem('laba_welcome_code'); } catch(e) {}
   NC_S.promo = '';
   NC_S.promoDiscount = 0;
   nc_render();
   toast('Промокод скасовано');
+}
+let _welcomeTried = false;
+async function nc_autoWelcome(tt) {
+  if (_welcomeTried || NC_S.promo || !tt || !tt.sub) return;
+  let code = '';
+  try { code = localStorage.getItem('laba_welcome_code') || ''; } catch(e) {}
+  if (!code) return;
+  _welcomeTried = true;
+  try {
+    const res = await fetch('/api/validate-promo?code=' + encodeURIComponent(code));
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data.ok || NC_S.promo) return;
+    _promoCache = { code, discount: data.discount_percent, type: 'percent' };
+    const cur = nc_totals(nc_groups());
+    if (!cur.sub) return;
+    NC_S.promo = code;
+    NC_S.promoDiscount = Math.round(cur.sub * data.discount_percent / 100);
+    toast('Промокод ' + code + ' застосовано: −' + data.discount_percent + '%');
+    nc_render();
+  } catch(e) {}
 }
 function goCheckout() { nc_goToSamples(); }
 function nc_clearCart() {
@@ -17087,6 +17135,83 @@ function initForLabsPage() {
   } else {
     cookieInit();
   }
+})();
+</script>
+
+<script>
+(function(){
+  var CODE = 'LABA15';
+  var K_VISIT = 'laba_visited', K_CODE = 'laba_welcome_code', K_DONE = 'laba_welcome_done', S_NEW = 'laba_welcome_new';
+  var PAGES = { home:1, services:1, sampling:1, methods:1, about:1, blog:1, article:1, contacts:1, 'for-labs':1 };
+  var shown = false, timer = null, startedAt = Date.now();
+  function lsGet(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch(e) { return false; } }
+  function ssGet(k){ try { return sessionStorage.getItem(k); } catch(e) { return null; } }
+  function ssSet(k, v){ try { sessionStorage.setItem(k, v); } catch(e) {} }
+  function track(name){ try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: name }); } catch(e) {} }
+  function isBot(){
+    var ua = navigator.userAgent || '';
+    return navigator.webdriver === true || /bot|crawler|spider|headless|lighthouse|pagespeed|facebookexternalhit/i.test(ua);
+  }
+  function eligible(){
+    if (isBot()) return false;
+    if (lsGet(K_DONE)) return false;
+    if (ssGet(S_NEW) === '1') return true;
+    if (lsGet(K_VISIT)) return false;
+    if (!lsSet(K_VISIT, String(Date.now()))) return false;
+    ssSet(S_NEW, '1');
+    return true;
+  }
+  function canShowNow(){
+    if (shown || document.visibilityState === 'hidden') return false;
+    if (typeof currentPage === 'undefined' || !PAGES[currentPage]) return false;
+    var cb = document.getElementById('cookieBanner');
+    if (cb && cb.style.display === 'block') return false;
+    return true;
+  }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
+  function show(){
+    var el = document.getElementById('welcomePromo');
+    if (!el) return;
+    shown = true; stop();
+    lsSet(K_DONE, String(Date.now()));
+    el.classList.add('vis');
+    track('welcome_promo_view');
+  }
+  function tick(){
+    var age = Date.now() - startedAt;
+    if (age > 180000) { stop(); return; }
+    if (age >= 12000 && canShowNow()) show();
+  }
+  window.welcomeClose = function(){
+    var el = document.getElementById('welcomePromo');
+    if (el) el.classList.remove('vis');
+  };
+  window.welcomeCopy = function(btn){
+    var done = function(){ if (btn) { btn.textContent = 'Скопійовано'; setTimeout(function(){ btn.textContent = 'Скопіювати'; }, 1800); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(CODE).then(done, done); }
+    else { done(); }
+  };
+  window.welcomeClaim = function(){
+    lsSet(K_CODE, CODE);
+    track('welcome_promo_claim');
+    window.welcomeClose();
+    if (typeof toast === 'function') toast('Промокод ' + CODE + ' збережено, застосуємо його в кошику');
+    try { if (typeof nc_autoWelcome === 'function') nc_autoWelcome(nc_totals(nc_groups())); } catch(e) {}
+  };
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') window.welcomeClose(); });
+  function init(){
+    if (!eligible()) return;
+    timer = setInterval(tick, 1000);
+    if (window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches) {
+      document.addEventListener('mouseout', function(e){
+        if (shown || e.relatedTarget || e.clientY > 0) return;
+        if (Date.now() - startedAt >= 6000 && canShowNow()) show();
+      });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
 </script>
 
