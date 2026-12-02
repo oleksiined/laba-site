@@ -360,6 +360,26 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .srv-results{}
 .srv-results-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)}
 .srv-results-count{font-size:14px;font-weight:600;color:var(--text)}
+/* Мобільний каталог: фільтри згорнуті в кнопку «Фільтри», рядок «Фільтри · Сортування» закріплений */
+.srv-filters-btn{display:none}
+@media(max-width:600px){
+  .srv-sidebar > div:first-child{flex-direction:row!important;gap:8px!important;padding:8px 12px 4px!important}
+  #seasonalBtn,#allResearchBtn{flex:1 1 0!important;width:auto!important;padding:9px 10px!important}
+  #seasonalBtn > svg:last-child,#allResearchBtn > svg:last-child{display:none!important}
+  #seasonalBtn > div,#allResearchBtn > div{gap:6px!important}
+  #seasonalBtn > div > div,#allResearchBtn > div > div{font-size:12px!important;white-space:nowrap}
+  .mat-btn{min-height:58px!important}
+  .mat-btn svg{width:24px!important;height:24px!important}
+  #srvTaskContext:not(.m-open){display:none!important}
+  #srvTaskContext.m-open{margin:0 0 10px;padding:0 0 12px}
+  .srv-results-bar{position:sticky;top:68px;z-index:90;background:#fff;margin-bottom:10px;padding-top:8px;padding-bottom:8px}
+  .srv-results-count{display:none}
+  .srv-filters-btn{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--border);border-radius:10px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--navy);background:var(--white);cursor:pointer;font-family:inherit}
+  .srv-filters-btn.open{border-color:var(--neon-dark);background:#f5ffe0}
+  .srv-filters-count{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--neon);color:#242729;font-size:11px;font-weight:800;align-items:center;justify-content:center;box-sizing:border-box}
+  .srv-filters-btn.has-count .srv-filters-count{display:inline-flex}
+}
+
 .srv-sort{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-mid);position:relative}
 .srv-sort-btn{display:flex;align-items:center;gap:8px;border:1.5px solid var(--border);border-radius:10px;padding:7px 14px;font-size:13px!important;font-weight:500;color:var(--text);background:var(--white);cursor:pointer;outline:none;white-space:nowrap;transition:border-color .15s}
 .srv-sort-btn:hover{border-color:#b0b8c0}
@@ -4090,6 +4110,10 @@ main{flex:1}
 
       <div class="srv-results-bar">
         <div style="display:flex;align-items:center;gap:10px">
+          <button type="button" class="srv-filters-btn" id="srvFiltersBtn" onclick="srvToggleMobileFilters()" aria-expanded="false" style="display:none">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+            Фільтри<span class="srv-filters-count" id="srvFiltersCount"></span>
+          </button>
           <div class="srv-results-count" id="servicesResultCount"></div>
           <button id="srvClearBtn" onclick="srvResetFilters()" style="display:none;align-items:center;gap:5px;background:none;border:1.5px solid var(--border);border-radius:var(--radius-pill);padding:4px 11px;font-size:13px;font-weight:600;color:var(--text-mid);cursor:pointer;transition:border-color .15s,color .15s" onmouseenter="this.style.borderColor='var(--neon-dark)';this.style.color='var(--navy)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--text-mid)'">
             <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
@@ -7198,6 +7222,7 @@ function goServiceSearch(q) {
 }
 
 function srvSetMat(mat, btn) {
+  srvToggleMobileFilters(false);
   if(srvMat === mat) {
     // Toggle off
     srvMat = ''; currentMaterial = '';
@@ -7227,6 +7252,7 @@ function srvSetMat(mat, btn) {
 }
 
 function srvSetFmt(fmt, btn) {
+  srvToggleMobileFilters(false);
   srvFmt = fmt;
   srvFmtChosen = true;
   srvTask = '';
@@ -7239,10 +7265,32 @@ function srvSetFmt(fmt, btn) {
   render();
 }
 
+function srvToggleMobileFilters(force) {
+  const ctx = document.getElementById('srvTaskContext');
+  if(!ctx) return;
+  const open = typeof force === 'boolean' ? force : !ctx.classList.contains('m-open');
+  ctx.classList.toggle('m-open', open);
+  const b = document.getElementById('srvFiltersBtn');
+  if(b){ b.classList.toggle('open', open); b.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+}
+function srvUpdateFiltersBtn() {
+  const b = document.getElementById('srvFiltersBtn');
+  if(!b) return;
+  const hasTasks = ALL_TASKS.length > 0 && !(srvFmt === 'all' && srvTask !== 'season');
+  // кнопка «Фільтри» керує вибором мети дослідження; без доступних цілей ховаємо її
+  b.style.display = hasTasks ? '' : 'none';
+  if(!hasTasks) srvToggleMobileFilters(false);
+  const n = (srvTask && srvTask !== 'all' && srvTask !== 'season') ? 1 : 0;
+  b.classList.toggle('has-count', n > 0);
+  const c = document.getElementById('srvFiltersCount');
+  if(c) c.textContent = n || '';
+}
+
 function srvSetTask(task, btn) {
   srvTask = srvTask === task ? '' : task;
   document.querySelectorAll('.srv-task-pill').forEach(b=>b.classList.remove('active'));
   if(srvTask && btn){ btn.classList.add('active'); btn.blur(); }
+  srvToggleMobileFilters(false);
   render();
 }
 
@@ -7461,6 +7509,7 @@ function render(){
   const items = getSrvItems();
   const count = document.getElementById('servicesResultCount');
   if(count) count.textContent = `${items.length} послуг`;
+  srvUpdateFiltersBtn();
   const clearBtn = document.getElementById('srvClearBtn');
   if(clearBtn) clearBtn.style.display = (srvMat||srvTask||searchQ) && srvTask!=='season' && srvTask!=='all' ? 'inline-flex' : 'none';
   const seasonHdr = document.getElementById('seasonalHeader');
