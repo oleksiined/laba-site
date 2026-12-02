@@ -17113,8 +17113,9 @@ function initForLabsPage() {
 
 <script>
 (function(){
-  var PREFIX = 'laba_tour_';
-  var ALWAYS = /\.vercel\.app$/.test(location.hostname);
+  var VISIT_KEY = 'laba_guide_visited';
+  var firstVisit = !get(VISIT_KEY) || /[?&]guide=1(&|$)/.test(location.search);
+  var shownPages = {};
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
   function track(ev, extra){
@@ -17252,7 +17253,8 @@ function initForLabsPage() {
   function finish(skipped){
     var p = page;
     stopTour();
-    if (!ALWAYS) put(PREFIX + p);
+    shownPages[p] = true;
+    if (skipped) firstVisit = false;
     track(skipped ? 'guide_tour_skip' : 'guide_tour_done', {guide_page: p});
   }
   function bottomInset(){
@@ -17327,7 +17329,7 @@ function initForLabsPage() {
   }
   function begin(manual){
     tour = TOURS[page] || FALLBACK;
-    idx = 0; shown = 0; active = true; autoPending = false;
+    idx = 0; shown = 0; active = true; autoPending = false; shownPages[page] = true;
     track('guide_tour_start', {guide_page: page, guide_manual: !!manual});
     showStep();
   }
@@ -17349,7 +17351,7 @@ function initForLabsPage() {
       lastPage = p;
       stopTour();
       var t = TOURS[p];
-      autoPending = !!(t && t.auto && (ALWAYS || !get(PREFIX + p)));
+      autoPending = !!(t && t.auto && firstVisit && !shownPages[p]);
     }
     page = p;
     updateHelp();
@@ -17357,6 +17359,7 @@ function initForLabsPage() {
     if (autoPending && TOURS[p] && nextIdx(TOURS[p], 0) >= 0 && (!TOURS[p].ready || TOURS[p].ready())) begin(false);
   }
   function start(){
+    put(VISIT_KEY);
     help = document.createElement('button');
     help.type = 'button';
     help.className = 'guide-help is-hidden';
