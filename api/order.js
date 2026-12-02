@@ -78,7 +78,7 @@ function buildTelegramText(o) {
   // Payment — may be a string ('invoice') or legacy object ({method:'bank'})
   if (o.payment) {
     const payStr = typeof o.payment === 'object' ? (o.payment.method || JSON.stringify(o.payment)) : o.payment;
-    const payLabels = { invoice: 'Рахунок (безготівково)', cash: 'Готівка', bank: 'Банківський переказ', online: 'Онлайн (LiqPay)' };
+    const payLabels = { invoice: 'Рахунок (безготівково)', cash: 'Готівка', bank: 'Банківський переказ', online: 'Онлайн (LiqPay)', cod: 'Післяплата' };
     lines.push(`💳 Оплата: ${payLabels[payStr] || payStr}`);
   }
 
