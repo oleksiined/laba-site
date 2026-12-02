@@ -17128,7 +17128,11 @@ function initForLabsPage() {
 <script>
 (function(){
   var VISIT_KEY = 'laba_guide_visited';
-  var firstVisit = !get(VISIT_KEY) || /[?&]guide=1(&|$)/.test(location.search);
+  function entryUrl(){
+    try { var n = performance.getEntriesByType('navigation')[0]; if (n && n.name) return n.name; } catch(e) {}
+    return location.href;
+  }
+  var firstVisit = !get(VISIT_KEY) || /[?&]guide=1(&|$)/.test(entryUrl());
   var shownPages = {}, welcomeAnswer = '', welcomeEl = null;
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
