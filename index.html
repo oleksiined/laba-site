@@ -17127,13 +17127,13 @@ function initForLabsPage() {
 
 <script>
 (function(){
-  var VISIT_KEY = 'laba_guide_visited';
+  var SEEN_KEY = 'laba_guide_seen_';
   function entryUrl(){
     try { var n = performance.getEntriesByType('navigation')[0]; if (n && n.name) return n.name; } catch(e) {}
     return location.href;
   }
-  var firstVisit = !get(VISIT_KEY) || /[?&]guide=1(&|$)/.test(entryUrl());
-  var shownPages = {}, welcomeAnswer = '', welcomeEl = null;
+  var forced = /[?&]guide=1(&|$)/.test(entryUrl());
+  var shownPages = {}, welcomeAnswer = '', welcomeEl = null, greetPending = false;
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
   function track(ev, extra){
@@ -17272,7 +17272,6 @@ function initForLabsPage() {
     var p = page;
     stopTour();
     shownPages[p] = true;
-    if (skipped) firstVisit = false;
     track(skipped ? 'guide_tour_skip' : 'guide_tour_done', {guide_page: p});
   }
   function bottomInset(){
@@ -17347,7 +17346,7 @@ function initForLabsPage() {
   }
   function begin(manual){
     tour = TOURS[page] || FALLBACK;
-    idx = 0; shown = 0; active = true; autoPending = false; shownPages[page] = true;
+    idx = 0; shown = 0; active = true; autoPending = false; greetPending = false; shownPages[page] = true;
     track('guide_tour_start', {guide_page: page, guide_manual: !!manual});
     showStep();
   }
@@ -17387,13 +17386,12 @@ function initForLabsPage() {
     welcomeAnswer = 'yes';
     track('guide_welcome_yes');
     removeWelcome();
-    autoPending = !!(TOURS[page] && TOURS[page].auto && !shownPages[page]);
+    autoPending = !!TOURS[page];
     updateHelp();
   }
   function welcomeNo(){
     if (!welcomeEl || welcomeAnswer) return;
     welcomeAnswer = 'no';
-    firstVisit = false;
     track('guide_welcome_no');
     var el = welcomeEl;
     el.querySelector('.guide-welcome-text').textContent = 'Я буду поруч, звертайся!';
@@ -17428,16 +17426,23 @@ function initForLabsPage() {
       lastPage = p;
       stopTour();
       var t = TOURS[p];
-      autoPending = !!(t && t.auto && firstVisit && welcomeAnswer === 'yes' && !shownPages[p]);
+      removeWelcome();
+      welcomeAnswer = '';
+      autoPending = false;
+      greetPending = !!(t && t.auto && !shownPages[p] && (forced || !get(SEEN_KEY + p)));
     }
     page = p;
     updateHelp();
-    if (firstVisit && !welcomeAnswer && !welcomeEl && !active && TOURS[p] && TOURS[p].auto) showWelcome();
+    if (greetPending && !welcomeEl && !active && TOURS[p] && (!TOURS[p].ready || TOURS[p].ready())) {
+      greetPending = false;
+      shownPages[p] = true;
+      put(SEEN_KEY + p);
+      showWelcome();
+    }
     if (active) { if (!bubble) showStep(); else place(); return; }
     if (autoPending && TOURS[p] && nextIdx(TOURS[p], 0) >= 0 && (!TOURS[p].ready || TOURS[p].ready())) begin(false);
   }
   function start(){
-    put(VISIT_KEY);
     help = document.createElement('button');
     help.type = 'button';
     help.className = 'guide-help is-hidden';
