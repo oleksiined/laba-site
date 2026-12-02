@@ -471,6 +471,20 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .guide-help-bot{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#f5ffe0 url(/robot-card.png) 52% 14%/230% no-repeat;border:1.5px solid var(--neon-dark)}
 @media (max-width:600px){.guide-help{right:12px;bottom:calc(16px + var(--gl,0px));font-size:13px;padding:6px 14px 6px 6px}.guide-help.is-raised{bottom:calc(84px + var(--gl,0px))}}
 @media (prefers-reduced-motion:reduce){.guide-help{transition:none}}
+.guide-welcome{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(28px + var(--gl,0px));z-index:1195;display:flex;gap:14px;align-items:center;width:min(400px,calc(100vw - 24px));padding:16px;background:var(--white);border:1.5px solid var(--neon-dark);border-radius:18px;box-shadow:0 8px 40px rgba(0,0,0,.28);animation:guideWelcomeIn .45s cubic-bezier(.2,1.3,.4,1);transition:transform .7s cubic-bezier(.5,0,.3,1),opacity .7s ease}
+.guide-welcome-bot{flex:0 0 72px;width:72px;height:72px;border-radius:50%;background:#f5ffe0 url(/robot-card.png) 52% 14%/230% no-repeat;border:1.5px solid var(--neon-dark)}
+.guide-welcome-body{min-width:0}
+.guide-welcome-text{margin:0 0 12px;font-size:15px;line-height:1.4;font-weight:600;color:var(--navy)}
+.guide-welcome-actions{display:flex;flex-wrap:wrap;gap:8px}
+.guide-welcome-yes{min-height:36px;padding:8px 16px;border:0;border-radius:var(--radius-pill);background:var(--neon);color:var(--navy);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.guide-welcome-yes:hover{background:var(--neon-dark)}
+.guide-welcome-no{min-height:36px;padding:8px 16px;border:1.5px solid var(--border);border-radius:var(--radius-pill);background:var(--white);color:var(--navy);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.guide-welcome-no:hover{border-color:var(--neon-dark);background:#f5ffe0}
+.guide-help.is-landing{visibility:hidden}
+.guide-help.is-pop{animation:guideHelpPop .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes guideWelcomeIn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes guideHelpPop{0%{transform:scale(.5)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.guide-welcome{animation:none;transition:none}.guide-help.is-pop{animation:none}}
 .srv-sidebar-reset{
   padding:14px 16px 16px;
   border-bottom:1px solid var(--border);
@@ -17115,7 +17129,7 @@ function initForLabsPage() {
 (function(){
   var VISIT_KEY = 'laba_guide_visited';
   var firstVisit = !get(VISIT_KEY) || /[?&]guide=1(&|$)/.test(location.search);
-  var shownPages = {};
+  var shownPages = {}, welcomeAnswer = '', welcomeEl = null;
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
   function track(ev, extra){
@@ -17338,12 +17352,71 @@ function initForLabsPage() {
     var cart = document.getElementById('floatingCartBtn');
     var cartOn = !!cart && getComputedStyle(cart).display !== 'none';
     var drawer = document.getElementById('cartDrawer');
-    var hide = active || !page || page === 'about' || !!(drawer && drawer.classList.contains('open'));
+    var hide = active || !page || page === 'about' || !!(welcomeEl && !welcomeEl.getAttribute('data-landing')) || !!(drawer && drawer.classList.contains('open'));
     help.classList.toggle('is-hidden', hide);
     help.classList.toggle('is-raised', cartOn);
     var ck = document.getElementById('cookieBanner');
     var lift = ck && getComputedStyle(ck).display !== 'none' ? ck.offsetHeight : 0;
     help.style.setProperty('--gl', lift + 'px');
+    if (welcomeEl) welcomeEl.style.setProperty('--gl', lift + 'px');
+  }
+  function showWelcome(){
+    welcomeEl = document.createElement('div');
+    welcomeEl.className = 'guide-welcome';
+    welcomeEl.setAttribute('role', 'dialog');
+    welcomeEl.setAttribute('aria-label', 'Допомога з навігацією');
+    welcomeEl.innerHTML = '<div class="guide-welcome-bot" aria-hidden="true"></div><div class="guide-welcome-body">' +
+      '<p class="guide-welcome-text">Привіт! Потрібна допомога з навігацією?</p>' +
+      '<div class="guide-welcome-actions"><button type="button" class="guide-welcome-yes">Покажи що до чого</button>' +
+      '<button type="button" class="guide-welcome-no">Іншим разом</button></div></div>';
+    document.body.appendChild(welcomeEl);
+    welcomeEl.querySelector('.guide-welcome-yes').addEventListener('click', welcomeYes);
+    welcomeEl.querySelector('.guide-welcome-no').addEventListener('click', welcomeNo);
+    track('guide_welcome_show');
+  }
+  function removeWelcome(){
+    if (welcomeEl && welcomeEl.parentNode) welcomeEl.parentNode.removeChild(welcomeEl);
+    welcomeEl = null;
+  }
+  function welcomeYes(){
+    if (!welcomeEl || welcomeAnswer) return;
+    welcomeAnswer = 'yes';
+    track('guide_welcome_yes');
+    removeWelcome();
+    autoPending = !!(TOURS[page] && TOURS[page].auto && !shownPages[page]);
+    updateHelp();
+  }
+  function welcomeNo(){
+    if (!welcomeEl || welcomeAnswer) return;
+    welcomeAnswer = 'no';
+    firstVisit = false;
+    track('guide_welcome_no');
+    var el = welcomeEl;
+    el.querySelector('.guide-welcome-text').textContent = 'Я буду поруч, звертайся!';
+    var acts = el.querySelector('.guide-welcome-actions');
+    if (acts) acts.parentNode.removeChild(acts);
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function(){
+      if (welcomeEl !== el) return;
+      el.setAttribute('data-landing', '1');
+      help.classList.add('is-landing');
+      updateHelp();
+      var a = el.getBoundingClientRect(), b = help.getBoundingClientRect();
+      var dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+      var dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+      var done = function(){
+        if (welcomeEl !== el) return;
+        removeWelcome();
+        help.classList.remove('is-landing');
+        help.classList.add('is-pop');
+        updateHelp();
+        setTimeout(function(){ help.classList.remove('is-pop'); }, 600);
+      };
+      if (reduce) { done(); return; }
+      el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.2)';
+      el.style.opacity = '0';
+      setTimeout(done, 720);
+    }, 1500);
   }
   function tick(){
     var p = currentPage();
@@ -17351,10 +17424,11 @@ function initForLabsPage() {
       lastPage = p;
       stopTour();
       var t = TOURS[p];
-      autoPending = !!(t && t.auto && firstVisit && !shownPages[p]);
+      autoPending = !!(t && t.auto && firstVisit && welcomeAnswer === 'yes' && !shownPages[p]);
     }
     page = p;
     updateHelp();
+    if (firstVisit && !welcomeAnswer && !welcomeEl && !active && TOURS[p] && TOURS[p].auto) showWelcome();
     if (active) { if (!bubble) showStep(); else place(); return; }
     if (autoPending && TOURS[p] && nextIdx(TOURS[p], 0) >= 0 && (!TOURS[p].ready || TOURS[p].ready())) begin(false);
   }
@@ -17369,7 +17443,7 @@ function initForLabsPage() {
     document.body.appendChild(help);
     window.addEventListener('scroll', schedule, true);
     window.addEventListener('resize', schedule);
-    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && active) finish(true); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { if (active) finish(true); else if (welcomeEl && !welcomeAnswer) welcomeNo(); } });
     setInterval(tick, 300);
     tick();
   }
