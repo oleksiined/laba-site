@@ -17181,7 +17181,7 @@ function initForLabsPage() {
   function tick(){
     var age = Date.now() - startedAt;
     if (age > 180000) { stop(); return; }
-    if (age >= 5000 && canShowNow()) show();
+    if (age >= 10000 && canShowNow()) show();
   }
   window.welcomeClose = function(){
     var el = document.getElementById('welcomePromo');
