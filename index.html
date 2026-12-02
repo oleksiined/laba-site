@@ -17137,6 +17137,13 @@ function initForLabsPage() {
   var shownPages = {}, welcomeAnswer = '', welcomeEl = null, greetPending = false;
   function get(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
   function put(k){ try { localStorage.setItem(k,'1'); } catch(e) {} }
+  // Вітання на головній: лише нові відвідувачі або ті, кого не було понад 3 місяці
+  var VISIT_KEY = 'laba_last_visit', AWAY_MS = 90 * 24 * 3600 * 1000;
+  var newVisitor = (function(){
+    var prev = parseInt(get(VISIT_KEY), 10), now = Date.now();
+    try { localStorage.setItem(VISIT_KEY, String(now)); } catch(e) {}
+    return !prev || now - prev > AWAY_MS || prev > now;
+  })();
   function track(ev, extra){
     try {
       var o = {event: ev};
@@ -17438,7 +17445,7 @@ function initForLabsPage() {
       removeWelcome();
       welcomeAnswer = '';
       autoPending = false;
-      var fresh = !!(t && t.auto && !shownPages[p] && (forced || !get(SEEN_KEY + p)));
+      var fresh = !!(t && t.auto && !shownPages[p] && (forced || (p === 'home' ? newVisitor : !get(SEEN_KEY + p))));
       greetPending = fresh && !t.direct && p === 'home';
       autoPending = fresh && !!t.direct;
     }
