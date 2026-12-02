@@ -17556,10 +17556,9 @@ function initForLabsPage() {
     var hide = active || !page || page === 'about' || !!(welcomeEl && !welcomeEl.getAttribute('data-landing')) || !!(drawer && drawer.classList.contains('open'));
     help.classList.toggle('is-hidden', hide);
     help.classList.toggle('is-raised', cartOn);
-    var ck = document.getElementById('cookieBanner');
-    var lift = ck && getComputedStyle(ck).display !== 'none' ? ck.offsetHeight : 0;
-    help.style.setProperty('--gl', lift + 'px');
-    if (welcomeEl) welcomeEl.style.setProperty('--gl', lift + 'px');
+    // Cookie-картка не піднімає Guide: він стоїть там само, як кнопка «Перейти до кошику»
+    help.style.setProperty('--gl', '0px');
+    if (welcomeEl) welcomeEl.style.setProperty('--gl', '0px');
   }
   function showWelcome(){
     welcomeEl = document.createElement('div');
