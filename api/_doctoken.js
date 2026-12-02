@@ -15,4 +15,18 @@ function verifyOrderDocToken(orderNum, token) {
   const b = Buffer.from(token);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-module.exports = { orderDocToken, verifyOrderDocToken };
+
+// Протоколи: окремий секрет, не залежить від ADMIN_PASSWORD, щоб посилання з листів не вмирали при зміні пароля адмінки.
+function protocolSecret() {
+  return (process.env.SUPABASE_SERVICE_KEY || '') + '|protocol';
+}
+function protocolToken(orderNum) {
+  return crypto.createHmac('sha256', protocolSecret()).update('protocol:' + String(orderNum)).digest('hex').slice(0, 24);
+}
+function verifyProtocolToken(orderNum, token) {
+  if (!orderNum || !token || typeof token !== 'string' || token.length !== 24) return false;
+  const a = Buffer.from(protocolToken(orderNum));
+  const b = Buffer.from(token);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+module.exports = { orderDocToken, verifyOrderDocToken, protocolToken, verifyProtocolToken };
