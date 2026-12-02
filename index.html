@@ -2003,7 +2003,7 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .cookie-btn-yes{background:var(--neon);color:var(--navy);border:1.5px solid var(--neon)}
 .cookie-btn-yes:hover{background:var(--neon-dark);border-color:var(--neon-dark)}
 @media (max-width:600px){.cookie-card{left:12px;right:12px;bottom:12px;width:auto}}
-.welcome-ov{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(23,25,27,.45)}
+.welcome-ov{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(23,25,27,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .welcome-ov.vis{display:flex}
 .welcome-card{position:relative;width:min(400px,100%);box-sizing:border-box;padding:26px 24px 22px;background:#fff;color:var(--navy);border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:inherit}
 .welcome-x{position:absolute;top:10px;right:12px;width:32px;height:32px;border:0;background:none;font-size:24px;line-height:1;color:var(--text-mid);cursor:pointer}
@@ -2013,7 +2013,7 @@ input[type="number"]::-webkit-outer-spin-button,input[type="number"]::-webkit-in
 .welcome-code{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:10px 12px 10px 16px;border:1.5px dashed var(--neon-dark);border-radius:12px;background:#f5ffe0}
 .welcome-code b{font-size:20px;letter-spacing:1.5px}
 .welcome-copy{padding:6px 12px;border:1.5px solid var(--border);border-radius:var(--radius-pill);background:#fff;color:var(--navy);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
-@media (max-width:600px){.welcome-ov{align-items:flex-end;padding:12px;background:none;pointer-events:none}.welcome-card{width:100%;padding:20px 18px 16px;pointer-events:auto}.welcome-title{font-size:20px}.welcome-text{margin-bottom:12px}.welcome-ov.welcome-top{align-items:flex-start}}
+@media (max-width:600px){.welcome-ov{padding:24px}.welcome-card{width:min(340px,100%);padding:20px 18px 16px}.welcome-title{font-size:20px}.welcome-text{margin-bottom:12px}}
 </style>
 <style>
 /* ════════════════════════════════════════
@@ -17173,8 +17173,6 @@ function initForLabsPage() {
     if (!el) return;
     shown = true; stop();
     lsSet(K_DONE, String(Date.now()));
-    var cb = document.getElementById('cookieBanner');
-    if (cb && cb.style.display === 'block') el.classList.add('welcome-top');
     el.classList.add('vis');
     track('welcome_promo_view');
   }
