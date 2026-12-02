@@ -3655,6 +3655,13 @@ main{flex:1}
   .fmt-tab{padding:6px 14px!important;font-size:13px!important}
   .srv-mobile-search{padding-bottom:4px!important}
   #seasonalHeader{display:none!important}
+  /* Рядок «Фільтри · Сортування»: усе в один ряд, «Очистити» — компактна кругла кнопка */
+  .srv-results-bar{gap:8px}
+  .srv-results-bar > div:first-child{gap:8px!important;flex-shrink:0}
+  #srvClearBtn{font-size:0!important;padding:0!important;width:34px;height:34px;justify-content:center;border-radius:50%!important;flex-shrink:0}
+  #srvClearBtn svg{width:14px!important;height:14px!important}
+  .srv-sort-btn{padding:7px 10px!important;gap:6px!important}
+  .srv-sort-btn > svg:first-child{display:none}
 }
 </style>
 <script src="https://unpkg.com/lucide@0.477.0/dist/umd/lucide.min.js"></script>
@@ -4126,7 +4133,7 @@ main{flex:1}
             Фільтри<span class="srv-filters-count" id="srvFiltersCount"></span>
           </button>
           <div class="srv-results-count" id="servicesResultCount"></div>
-          <button id="srvClearBtn" onclick="srvResetFilters()" style="display:none;align-items:center;gap:5px;background:none;border:1.5px solid var(--border);border-radius:var(--radius-pill);padding:4px 11px;font-size:13px;font-weight:600;color:var(--text-mid);cursor:pointer;transition:border-color .15s,color .15s" onmouseenter="this.style.borderColor='var(--neon-dark)';this.style.color='var(--navy)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--text-mid)'">
+          <button id="srvClearBtn" aria-label="Очистити фільтри" title="Очистити фільтри" onclick="srvResetFilters()" style="display:none;align-items:center;gap:5px;background:none;border:1.5px solid var(--border);border-radius:var(--radius-pill);padding:4px 11px;font-size:13px;font-weight:600;color:var(--text-mid);cursor:pointer;transition:border-color .15s,color .15s" onmouseenter="this.style.borderColor='var(--neon-dark)';this.style.color='var(--navy)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--text-mid)'">
             <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
             Очистити фільтри
           </button>
