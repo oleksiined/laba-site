@@ -6041,7 +6041,7 @@ let samples = [];
 // ── GTM dataLayer helper ──────────────────────────────────────
 window.dataLayer = window.dataLayer || [];
 function _dl(event, ecommerceData) {
-  if (event === 'purchase') { try { localStorage.removeItem('laba_welcome_code'); } catch(e) {} }
+  if (event === 'purchase') { try { localStorage.removeItem('laba_welcome_code'); localStorage.setItem('laba_purchased', String(Date.now())); } catch(e) {} }
   window.dataLayer.push({ ecommerce: null }); // clear previous
   const payload = { event };
   if (ecommerceData) payload.ecommerce = ecommerceData;
@@ -17141,7 +17141,7 @@ function initForLabsPage() {
 <script>
 (function(){
   var CODE = 'LABA15';
-  var K_VISIT = 'laba_visited', K_CODE = 'laba_welcome_code', K_DONE = 'laba_welcome_done', S_NEW = 'laba_welcome_new';
+  var K_CODE = 'laba_welcome_code', K_BOUGHT = 'laba_purchased', S_SHOWN = 'laba_welcome_shown';
   var PAGES = { home:1, services:1, sampling:1, methods:1, about:1, blog:1, article:1, contacts:1, 'for-labs':1 };
   var shown = false, timer = null, startedAt = Date.now();
   function lsGet(k){ try { return localStorage.getItem(k); } catch(e) { return null; } }
@@ -17153,13 +17153,11 @@ function initForLabsPage() {
     var ua = navigator.userAgent || '';
     return navigator.webdriver === true || /bot|crawler|spider|headless|lighthouse|pagespeed|facebookexternalhit/i.test(ua);
   }
-  function eligible(){
+  // Показуємо, доки з цього пристрою/IP не оформлено замовлення; не частіше разу за сесію.
+  function eligibleLocal(){
     if (isBot()) return false;
-    if (lsGet(K_DONE)) return false;
-    if (ssGet(S_NEW) === '1') return true;
-    if (lsGet(K_VISIT)) return false;
-    if (!lsSet(K_VISIT, String(Date.now()))) return false;
-    ssSet(S_NEW, '1');
+    if (lsGet(K_BOUGHT)) return false;
+    if (ssGet(S_SHOWN) === '1') return false;
     return true;
   }
   function canShowNow(){
@@ -17172,7 +17170,7 @@ function initForLabsPage() {
     var el = document.getElementById('welcomePromo');
     if (!el) return;
     shown = true; stop();
-    lsSet(K_DONE, String(Date.now()));
+    ssSet(S_SHOWN, '1');
     el.classList.add('vis');
     track('welcome_promo_view');
   }
@@ -17198,8 +17196,7 @@ function initForLabsPage() {
     try { if (typeof nc_autoWelcome === 'function') nc_autoWelcome(nc_totals(nc_groups())); } catch(e) {}
   };
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') window.welcomeClose(); });
-  function init(){
-    if (!eligible()) return;
+  function start(){
     timer = setInterval(tick, 1000);
     if (window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches) {
       document.addEventListener('mouseout', function(e){
@@ -17207,6 +17204,19 @@ function initForLabsPage() {
         if (Date.now() - startedAt >= 3000 && canShowNow()) show();
       });
     }
+  }
+  function init(){
+    if (!eligibleLocal()) return;
+    // Серверна перевірка: чи не оформлювали замовлення з цього IP. При збої — показуємо.
+    try {
+      fetch('/api/welcome-check', { cache: 'no-store' })
+        .then(function(r){ return r.ok ? r.json() : { eligible: true }; })
+        .catch(function(){ return { eligible: true }; })
+        .then(function(d){
+          if (d && d.eligible === false) { lsSet(K_BOUGHT, String(Date.now())); return; }
+          start();
+        });
+    } catch(e) { start(); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

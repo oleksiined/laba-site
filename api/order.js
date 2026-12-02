@@ -620,6 +620,36 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  // 1a2. Запам'ятати IP (хеш), з якого оформлено замовлення — для welcome-промо (non-critical)
+  try {
+    const { getIp, ipHash } = require('./_ipid');
+    const h = ipHash(getIp(req));
+    if (h) {
+      const _u = new URL(process.env.SUPABASE_URL);
+      const _k = process.env.SUPABASE_SERVICE_KEY;
+      const body = JSON.stringify({ ip_hash: h });
+      await new Promise((resolve, reject) => {
+        const rq = require('https').request({
+          hostname: _u.hostname,
+          path: '/rest/v1/welcome_ip_purchases?on_conflict=ip_hash',
+          method: 'POST',
+          headers: {
+            'apikey': _k, 'Authorization': `Bearer ${_k}`,
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(body),
+            'Prefer': 'resolution=ignore-duplicates,return=minimal',
+          },
+        }, r => { r.resume(); resolve(); });
+        rq.setTimeout(4000, () => rq.destroy(new Error('timeout')));
+        rq.on('error', reject);
+        rq.write(body);
+        rq.end();
+      });
+    }
+  } catch (err) {
+    console.warn('[order] welcome ip save failed (non-fatal):', err.message);
+  }
+
   // 1b. Log order_created event (non-critical)
   await logOrderEvent(
     order.orderNum,
