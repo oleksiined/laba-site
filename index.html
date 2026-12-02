@@ -17188,6 +17188,11 @@ function initForLabsPage() {
     'confirm': { auto: false, steps: [
       { sel: '#confirmOrderNum', text: 'Збережіть номер замовлення — за ним можна відстежити статус.' },
       { sel: '.nav-status-btn', text: 'Стежити за замовленням можна на сторінці «Статус».' } ] },
+    'menu': { auto: true, direct: true, steps: [
+      { sel: '#megaMenu .mega-cards', text: 'Швидкі переходи до головного: обрати дослідження, замовити відбір проб, перевірити статус замовлення.' },
+      { sel: '#megaMenu .mega-cols .mega-col:nth-child(1)', text: 'Дослідження: усі, сезонні, готові пакети чи окремі показники, а також каталог методів.' },
+      { sel: '#megaMenu .mega-cols .mega-col:nth-child(2)', text: 'Матеріали: одразу відкрийте каталог для ґрунту, добрив, води, насіння, зерна чи рослин.' },
+      { sel: '#megaMenu .mega-cols .mega-col:nth-child(3)', text: 'Клієнтам: як відібрати зразок, замовити відбір проб і публічний договір.' } ] },
     'contacts': { auto: true, steps: [
       { sel: '#cf-name', closest: '.contacts-form-card', text: 'Напишіть нам: вкажіть, як до вас звертатися, контакти й запитання. Якщо воно про замовлення, додайте його номер.' },
       { sel: '.contacts-info-list', text: 'Або зателефонуйте на гарячу лінію чи напишіть на пошту — контакти тут.' } ] },
@@ -17260,6 +17265,8 @@ function initForLabsPage() {
     return n;
   }
   function currentPage(){
+    var mm = document.getElementById('megaMenu');
+    if (mm && mm.classList.contains('open')) return 'menu';
     var el = document.querySelector('.page.active');
     return el && el.id ? el.id.replace(/^page-/, '') : '';
   }
@@ -17347,7 +17354,7 @@ function initForLabsPage() {
   }
   function begin(manual){
     tour = TOURS[page] || FALLBACK;
-    idx = 0; shown = 0; active = true; autoPending = false; greetPending = false; shownPages[page] = true;
+    idx = 0; shown = 0; active = true; autoPending = false; greetPending = false; shownPages[page] = true; put(SEEN_KEY + page);
     track('guide_tour_start', {guide_page: page, guide_manual: !!manual});
     showStep();
   }
@@ -17430,7 +17437,9 @@ function initForLabsPage() {
       removeWelcome();
       welcomeAnswer = '';
       autoPending = false;
-      greetPending = !!(t && t.auto && !shownPages[p] && (forced || !get(SEEN_KEY + p)));
+      var fresh = !!(t && t.auto && !shownPages[p] && (forced || !get(SEEN_KEY + p)));
+      greetPending = fresh && !t.direct;
+      autoPending = fresh && !!t.direct;
     }
     page = p;
     updateHelp();
