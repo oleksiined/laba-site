@@ -2603,6 +2603,7 @@ main{flex:1}
 
 /* ── RADIO CARDS ── */
 .radio-card-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+#payment-row.radio-card-row{grid-template-columns:repeat(2,1fr)}
 .radio-card{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--bd);border-radius:var(--r-sm);cursor:pointer;transition:all .15s;user-select:none;position:relative}
 .radio-card:hover{border-color:var(--bd2);background:var(--bg)}
 .radio-card.on{border-color:var(--neon-dark);background:#f5ffe0}
@@ -4581,14 +4582,6 @@ main{flex:1}
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
               </div>
               <span class="rc-label">Онлайн-оплата</span>
-            </label>
-            <label class="radio-card" onclick="setPayment('cod')">
-              <input type="radio" name="payment" value="cod">
-              <div class="rc-dot"></div>
-              <div class="rc-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-              </div>
-              <span class="rc-label">Післяплата</span>
             </label>
           </div>
           <div id="payment-extra"></div>
@@ -12602,7 +12595,7 @@ function renderRecipient() {
 function setPayment(method) {
   NCO.payment = method;
   document.querySelectorAll('#payment-row .radio-card').forEach((c, i) => {
-    c.classList.toggle('on', ['invoice','online','cod'][i] === method);
+    c.classList.toggle('on', ['invoice','online'][i] === method);
   });
   renderPaymentExtra();
 }
@@ -12631,12 +12624,6 @@ function renderPaymentExtra() {
 <div class="info-row">
   <div class="info-ic">i</div>
   <span>Захищена оплата карткою через LiqPay. Посилання на оплату надійде у Viber після підтвердження замовлення.</span>
-</div>`;
-  } else {
-    el.innerHTML = `
-<div class="info-row">
-  <div class="info-ic">i</div>
-  <span>Оплата готівкою або карткою при отриманні результатів аналізів. Умови узгоджуються з менеджером.</span>
 </div>`;
   }
 }
