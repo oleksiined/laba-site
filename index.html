@@ -6138,7 +6138,7 @@ let samples = [];
 // ── GTM dataLayer helper ──────────────────────────────────────
 window.dataLayer = window.dataLayer || [];
 function _dl(event, ecommerceData) {
-  if (event === 'purchase') { try { localStorage.removeItem('laba_welcome_code'); localStorage.setItem('laba_purchased', String(Date.now())); } catch(e) {} }
+  if (event === 'purchase') { try { localStorage.removeItem('laba_cart'); localStorage.removeItem('laba_notes'); localStorage.removeItem('laba_welcome_code'); localStorage.setItem('laba_purchased', String(Date.now())); } catch(e) {} }
   window.dataLayer.push({ ecommerce: null }); // clear previous
   const payload = { event };
   if (ecommerceData) payload.ecommerce = ecommerceData;
@@ -9502,9 +9502,14 @@ function showToast(msg,ms=2500){
 // INIT
 // ═══════════════════════════════════════════════
 (function init(){
-  // Скидаємо кошик при кожному новому відкритті сайту
   cart = []; paramNotes = {}; samples = [];
-  try { localStorage.removeItem('laba_cart'); localStorage.removeItem('laba_notes'); } catch(e) {}
+  try {
+    var _sc = JSON.parse(localStorage.getItem('laba_cart') || '[]');
+    if (Array.isArray(_sc)) cart = _sc.filter(function(x){ return x && typeof x === 'object' && x.code; });
+    var _sn = JSON.parse(localStorage.getItem('laba_notes') || '{}');
+    if (_sn && typeof _sn === 'object' && !Array.isArray(_sn)) paramNotes = _sn;
+  } catch(e) { cart = []; paramNotes = {}; }
+  try { updateCartUI(); } catch(e) {}
 
   // Відкриваємо сторінку з хешу або Головну
   const _ALL_PAGES=['home','services','about','contacts','checkout','calculator','sampling','order-sampling','blog','article','status','methods','payment','confirm','samples','contract','os-confirm'];
