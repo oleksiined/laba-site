@@ -13943,7 +13943,7 @@ function ncf_downloadAct() {
   const safeDate = actDate.replace(/\./g, '-');
   const _actFileName = `Акт_${orderNum}_${safeDate}.pdf`;
 
-  pdfMake.createPdf(docDef).download(_actFileName);
+  try { pdfMake.createPdf(docDef).download(_actFileName); } catch(e) { console.warn('[LABA] Act PDF error:', e.message); toast('Не вдалось завантажити PDF. Спробуйте ще раз.'); }
 }
 
 // ══════════════════════════════════════════
@@ -16504,7 +16504,7 @@ function osf_downloadInvoice() {
   pdfMake.fonts = _labaPdfFonts();
 
   var safeDate = invoiceDate.replace(/\./g, '-');
-  pdfMake.createPdf(docDef).download('Рахунок_' + orderNum + '_' + safeDate + '.pdf');
+  try { pdfMake.createPdf(docDef).download('Рахунок_' + orderNum + '_' + safeDate + '.pdf'); } catch(e) { console.warn('[LABA] Invoice PDF error:', e.message); toast('Не вдалось завантажити PDF. Спробуйте ще раз.'); }
 }
 
 function osStartOver() {
