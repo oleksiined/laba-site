@@ -85,6 +85,8 @@ async function createOrder(body, res) {
   const manager = A.str(body.manager, 120);
   if (!manager) fields.manager = 'Вкажіть відповідального менеджера';
 
+  if (Object.keys(fields).length) return fail(res, fields);
+
   if (client && !body.client.existing && !body.client.confirm_duplicate) {
     const all = await loadClients();
     const pk = A.phoneKey(client.phone);
@@ -94,8 +96,6 @@ async function createOrder(body, res) {
       return res.status(409).json({ ok: false, error: 'Клієнт із таким телефоном або кодом уже існує. Оберіть його зі списку', fields: { client: 'Знайдено дублікат', 'client.phone': 'Збіг із наявним клієнтом' }, duplicates: dup.slice(0, 5) });
     }
   }
-
-  if (Object.keys(fields).length) return fail(res, fields);
 
   let samples = A.autoSamples(lines);
   samples = A.applySampleData(samples, body.samples, fields);
