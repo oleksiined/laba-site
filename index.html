@@ -7481,11 +7481,8 @@ function getSrvItems(){
   let items = [...pkgs,...inds];
   if(srvTask && srvTask!=='all' && srvTask!=='season') items=items.filter(i=>i.groups&&i.groups.includes(srvTask));
   if(searchQ){
-    const expandedQ = expandSearchQuery(searchQ);
-    // Фільтруємо розширені слова: короткі (< 3 символів) перевіряємо лише як цілі слова
-    const qWords = expandedQ.split(/\s+/).filter(Boolean);
-    items=items.filter(i=>{
-      const haystack=(
+    // Короткі слова (≤ 2 символів) перевіряємо лише як цілі слова
+    const _hay = i => (
         (i.name||'')+' '+
         (i.desc||'')+' '+
         (i.descRich||'')+' '+
@@ -7496,15 +7493,21 @@ function getSrvItems(){
         (i.code||'')+' '+
         (i.displayCode||'')
       ).toLowerCase();
-      return qWords.some(w=>{
+    const _match = (words) => items.filter(i=>{
+      const haystack=_hay(i);
+      return words.some(w=>{
         if(!w) return false;
         if(w.length <= 2){
-          // Короткі слова: лише як ціле слово (word boundary)
           return new RegExp('(?:^|[^а-яіїєёa-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^а-яіїєёa-z0-9])','i').test(haystack);
         }
         return haystack.includes(w);
       });
     });
+    // Спершу шукаємо за буквальними словами запиту; синоніми — лише якщо буквально нічого не знайдено
+    const literalWords = searchQ.toLowerCase().split(/\s+/).filter(Boolean);
+    let found = _match(literalWords);
+    if(!found.length) found = _match(expandSearchQuery(searchQ).split(/\s+/).filter(Boolean));
+    items = found;
   }
   if(currentSort==='price_asc') items.sort((a,b)=>(a.price||0)-(b.price||0));
   else if(currentSort==='price_desc') items.sort((a,b)=>(b.price||0)-(a.price||0));
