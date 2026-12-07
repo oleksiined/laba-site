@@ -6483,7 +6483,7 @@ function _navGoSrv(i) {
     setTimeout(function(){
       var safe=(item.code||'').replace(/[^a-zA-Z0-9_-]/g,'_');
       var el=document.getElementById('srow-'+safe);
-      if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('expanded');}
+      if(el){el.classList.add('expanded');scrollRowBelowSticky(el);}
     },150);
   },80);
 }
@@ -7595,6 +7595,18 @@ function toggleRowExpand(safeCode, forceOpen){
   }
 }
 
+// Прокрутка до картки з урахуванням «липких» шапки та панелі фільтрів (на мобільному вони перекривали верх картки)
+function scrollRowBelowSticky(row){
+  if(!row) return;
+  var off = 12;
+  var nb = document.querySelector('.navbar');
+  if(nb) off += nb.offsetHeight;
+  var bar = document.querySelector('.srv-results-bar');
+  if(bar && getComputedStyle(bar).position === 'sticky') off += bar.offsetHeight;
+  var top = row.getBoundingClientRect().top + window.scrollY - off;
+  window.scrollTo({top: Math.max(0, top), behavior:'smooth'});
+}
+
 function openCardFromHash(){
   const hash=location.hash;
   if(!hash.startsWith('#card-')) return;
@@ -7606,7 +7618,7 @@ function openCardFromHash(){
   const safeCode=row.id.replace('srow-','');
   const arrow=document.getElementById('sarrow-'+safeCode);
   if(arrow){ const svg=arrow.querySelector('svg'); if(svg) svg.style.transform='rotate(180deg)'; }
-  setTimeout(()=>row.scrollIntoView({behavior:'smooth',block:'center'}),120);
+  setTimeout(()=>scrollRowBelowSticky(row),120);
 }
 
 // Пряме посилання на дослідження: /services?card=<slug> відкриває його «Детальніше».
@@ -7634,7 +7646,7 @@ function openCardBySlug(slug){
     if(row){
       var safeCode = row.id.replace('srow-','');
       if(!row.classList.contains('expanded') && row.querySelector('.srv-collapsed-row[onclick], .srv-expand-btn, [onclick*="toggleRowExpand"]')) toggleRowExpand(safeCode, true);
-      setTimeout(function(){ row.scrollIntoView({behavior:'smooth', block:'center'}); }, 150);
+      setTimeout(function(){ scrollRowBelowSticky(row); }, 150);
       return;
     }
     if(++tries < 60) setTimeout(step, 250);
