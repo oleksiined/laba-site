@@ -8,6 +8,9 @@
     },
     "api/protocol-intake.js": {
       "maxDuration": 30
+    },
+    "api/assistant-chat.js": {
+      "maxDuration": 30
     }
   },
   "crons": [
