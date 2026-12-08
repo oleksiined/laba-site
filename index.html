@@ -4142,15 +4142,15 @@ main{flex:1}
         <div class="srv-sort" id="srvSortWrap">
           <button class="srv-sort-btn" id="srvSortBtn" onclick="toggleSortDropdown(event)">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            <span id="srvSortLabel">За популярністю</span>
+            <span id="srvSortLabel">За кількістю досліджень</span>
             <svg class="chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="srv-sort-dropdown" id="srvSortDropdown">
-            <div class="srv-sort-option active" data-val="popular" onclick="srvSortPick('popular','За популярністю',this)">За популярністю<span class="check">✓</span></div>
+            <div class="srv-sort-option" data-val="popular" onclick="srvSortPick('popular','За популярністю',this)">За популярністю</div>
             <div class="srv-sort-option" data-val="price_asc" onclick="srvSortPick('price_asc','Спочатку дешевші',this)">Спочатку дешевші</div>
             <div class="srv-sort-option" data-val="price_desc" onclick="srvSortPick('price_desc','Спочатку дорожчі',this)">Спочатку дорожчі</div>
             <div class="srv-sort-option" data-val="alpha" onclick="srvSortPick('alpha','За назвою: А–Я',this)">За назвою: А–Я</div>
-            <div class="srv-sort-option" data-val="params_desc" onclick="srvSortPick('params_desc','За кількістю досліджень',this)">За кількістю досліджень</div>
+            <div class="srv-sort-option active" data-val="params_desc" onclick="srvSortPick('params_desc','За кількістю досліджень',this)">За кількістю досліджень<span class="check">✓</span></div>
           </div>
         </div>
       </div>
@@ -6067,7 +6067,7 @@ let currentPage = 'home';
 let currentMaterial = '';
 let currentFmt = 'all';
 let currentTask = '';
-let currentSort = 'popular';
+let currentSort = 'params_desc';
 let searchQ = '';
 
 // Словник синонімів для пошуку: ключ → масив слів які розширюють запит
