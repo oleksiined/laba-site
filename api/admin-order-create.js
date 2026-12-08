@@ -50,7 +50,8 @@ async function saveDraft(body, res) {
 
 async function createOrder(body, res) {
   const fields = {};
-  const rowsIn = Array.isArray(body.rows) ? body.rows : [];
+  const plan = Array.isArray(body.plan) && body.plan.length ? body.plan : null;
+  const rowsIn = plan ? A.planRows(plan) : (Array.isArray(body.rows) ? body.rows : []);
   const sendInvoice = !!body.send_invoice;
   const sendLabels = !!body.send_labels;
   const client = A.validateClient(body.client, { needEmail: sendInvoice || sendLabels }, fields);
@@ -97,8 +98,13 @@ async function createOrder(body, res) {
     }
   }
 
-  let samples = A.autoSamples(lines);
-  samples = A.applySampleData(samples, body.samples, fields);
+  let samples;
+  if (plan) {
+    samples = A.planSamples(plan, catalog, fields);
+  } else {
+    samples = A.autoSamples(lines);
+    samples = A.applySampleData(samples, body.samples, fields);
+  }
   if (Object.keys(fields).length) return fail(res, fields);
 
   const items = lines.map(l => ({ qty: l.qty, code: l.id, name: l.name, price: l.price, subtotal: l.subtotal, kind: l.kind, material_id: l.material_id, material: l.material }));

@@ -148,6 +148,61 @@ function applySampleData(samples, data, fields) {
   });
 }
 
+
+const PLAN_MAX = 3000;
+
+function planRows(plan) {
+  const rows = [];
+  (Array.isArray(plan) ? plan : []).forEach(e => {
+    const pk = str(e && e.package_id, 40);
+    if (pk) rows.push({ kind: 'package', id: pk, qty: 1 });
+    const ids = Array.isArray(e && e.service_ids) ? e.service_ids : [];
+    [...new Set(ids.map(x => str(x, 40)).filter(Boolean))].forEach(id => rows.push({ kind: 'service', id, qty: 1 }));
+  });
+  return rows;
+}
+
+function planSamples(plan, catalog, fields) {
+  const out = [];
+  const data = [];
+  if (!Array.isArray(plan) || !plan.length || plan.length > PLAN_MAX) {
+    fields.plan = 'Список зразків має містити від 1 до ' + PLAN_MAX + ' зразків';
+    return out;
+  }
+  plan.forEach((e, i) => {
+    const entry = e && typeof e === 'object' ? e : {};
+    const pkId = str(entry.package_id, 40);
+    const svIds = [...new Set((Array.isArray(entry.service_ids) ? entry.service_ids : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 40);
+    if (!pkId && !svIds.length) { fields['plan.' + i] = 'Для зразка не вибрано жодного дослідження'; return; }
+    const pk = pkId ? catalog['package|' + pkId] : null;
+    const svs = svIds.map(id => catalog['service|' + id]);
+    if ((pkId && !pk) || svs.some(x => !x)) { fields['plan.' + i] = 'Дослідження немає в чинному каталозі'; return; }
+    const first = pk || svs[0];
+    const mats = new Set([pk, ...svs].filter(Boolean).map(x => x.material_id));
+    if (mats.size > 1) { fields['plan.' + i] = 'Усі показники одного зразка мають бути одного матеріалу'; return; }
+    const m = MATERIALS[first.material_id] || { id: String(first.material_id || '').toLowerCase(), label: '' };
+    out.push({
+      material_id: m.id, material: m.label,
+      packageId: pk ? pk.id : '', packageName: pk ? pk.name : '',
+      additionals: svs.map(x => x.name), additionalIndicatorIds: svs.map(x => x.id),
+    });
+    const values = {};
+    if (entry.values && typeof entry.values === 'object') Object.keys(entry.values).forEach(k => { if (SAMPLE_VALUE_KEYS.has(k)) values[k] = entry.values[k]; });
+    const field = str(entry.field, 200);
+    if (field && !values.field_location) values.field_location = field;
+    data.push({ name: entry.name, sampling_date: entry.sampling_date, values, _zone: str(entry.zone, 40), _comp: entry.composite_of });
+  });
+  if (out.length !== plan.length) return [];
+  const applied = applySampleData(out, data, fields);
+  return applied.map((s, i) => {
+    const d = data[i];
+    if (d._zone) s.zone = d._zone;
+    const comp = Array.isArray(d._comp) ? d._comp.map(x => str(x, 100)).filter(Boolean).slice(0, 200) : [];
+    if (comp.length) s.composite_of = comp;
+    return s;
+  });
+}
+
 function validateClient(c, opts, fields) {
   const out = {};
   if (!c || typeof c !== 'object') { fields.client = 'Оберіть або додайте клієнта'; return null; }
@@ -181,5 +236,5 @@ function validateClient(c, opts, fields) {
 
 module.exports = {
   MATERIALS, PAYMENT_METHODS, HANDOVER, digits, phoneKey, normalizePhone,
-  cents, fromCents, calcDiscount, mergeRows, buildLines, autoSamples, applySampleData, validateClient, str,
+  cents, fromCents, calcDiscount, mergeRows, buildLines, autoSamples, applySampleData, planRows, planSamples, validateClient, str,
 };
