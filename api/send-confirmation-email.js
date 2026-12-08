@@ -66,7 +66,10 @@ async function fetchServicePrices(names) {
 }
 
 // ─── Build template variables from order object ───────────────────────────────
-async function buildVars(order) {
+async function buildVars(order, opts) {
+  opts = opts || {};
+  const wantInvoice = opts.invoice !== false;
+  const wantLabels  = opts.labels  !== false;
   const site = (process.env.SITE_URL || 'https://laba.zemlerob.com.ua').replace(/\/$/, '');
 
   const phoneTel     = process.env.SUPPORT_PHONE_TEL     || '+380671819967';
@@ -79,6 +82,16 @@ async function buildVars(order) {
   const tok         = orderDocToken(orderNum);
   const invoiceUrl  = `${site}/api/order-doc?doc=invoice&num=${encodeURIComponent(orderNum)}&t=${tok}`;
   const labelsUrl   = `${site}/labels.html?order=${encodeURIComponent(orderNum)}&t=${tok}`;
+
+  const btnCell = (href, label) => `<td bgcolor="#B6FF00" style="background-color:#B6FF00;border-radius:4px;text-align:center;mso-padding-alt:12px 18px;">
+              <a href="${esc(href)}" style="display:inline-block;padding:12px 18px;font-size:13px;line-height:18px;font-weight:700;text-decoration:none;color:#202326;">${label}</a>
+            </td>`;
+  const btnCells = [];
+  if (wantInvoice) btnCells.push(btnCell(invoiceUrl, 'Завантажити рахунок (PDF) →'));
+  if (wantLabels)  btnCells.push(btnCell(labelsUrl, 'Етикетки для друку →'));
+  const buttonsHtml = btnCells.length
+    ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${btnCells.join('<td width="10" style="width:10px;">&nbsp;</td>')}</tr></table>`
+    : '';
 
   // ── Date ──────────────────────────────────────────────────────────────────
   const invoiceDate = new Date().toLocaleDateString('uk-UA', {
@@ -225,7 +238,7 @@ async function buildVars(order) {
 
   // ── Next steps ────────────────────────────────────────────────────────────
   const samplingGuideUrl = `${site}/#sampling/soil`;
-  const nextStepsHtml = `<p style="margin:0 0 8px;">Відбирайте зразки згідно з <a href="${samplingGuideUrl}" style="color:#202326;font-weight:700;">інструкцією з відбору</a> та надсилайте на нашу адресу Новою Поштою.</p><p style="margin:0;">Результати аналізів будуть готові протягом 5–7 робочих днів після отримання зразків лабораторією.</p>`;
+  const nextStepsHtml = `${wantLabels ? `<p style="margin:0 0 8px;">Відбирайте зразки згідно з <a href="${samplingGuideUrl}" style="color:#202326;font-weight:700;">інструкцією з відбору</a> та надсилайте на нашу адресу Новою Поштою.</p>` : ''}<p style="margin:0;">Результати аналізів будуть готові протягом 5–7 робочих днів після отримання зразків лабораторією.</p>`;
 
   // ── Plain-text summary (kept for plain-text email part) ───────────────────
   const serviceName = items.map(i => i.name).filter(Boolean).join(', ') || 'Лабораторний аналіз';
@@ -244,6 +257,7 @@ async function buildVars(order) {
     tracking_url:          orderPage,
     invoice_url:           invoiceUrl,
     labels_url:            labelsUrl,
+    buttons_html:          buttonsHtml,
     invoice_url_attr:      esc(invoiceUrl),
     labels_url_attr:       esc(labelsUrl),
     support_phone_tel:     phoneTel,
@@ -281,7 +295,7 @@ function buildPlainText(order, vars) {
 }
 
 // ─── Main send function ───────────────────────────────────────────────────────
-async function sendConfirmationEmail(order) {
+async function sendConfirmationEmail(order, opts) {
   const apiKey    = process.env.RESEND_API_KEY;
   const fromEmail = process.env.FROM_EMAIL || 'laba@zemlerob.com.ua';
   const toEmail   = order.client?.email;
@@ -289,10 +303,10 @@ async function sendConfirmationEmail(order) {
   if (!apiKey)   throw new Error('RESEND_API_KEY not configured');
   if (!toEmail)  throw new Error('No client email in order');
 
-  const vars    = await buildVars(order);
+  const vars    = await buildVars(order, opts);
   const html    = renderTemplate(getTemplate(), vars);
   const text    = buildPlainText(order, vars);
-  const subject = `LABA: замовлення № ${vars.order_number} оформлено`;
+  const subject = (opts && opts.subject) || `LABA: замовлення № ${vars.order_number} оформлено`;
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
