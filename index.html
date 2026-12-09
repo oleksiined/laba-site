@@ -6331,7 +6331,7 @@ const TASKS_BY_MAT = {
     hsbCloseDropdown();
     if (!val) { goServices(); return; }
     // Navigate to research page with search query preserved
-    srvMat=''; srvFmt='all'; srvTask='all'; searchQ=val; currentMaterial='';
+    srvMat=''; _srvSyncMatUrl(''); srvFmt='all'; srvTask='all'; searchQ=val; currentMaterial='';
     navigate('services');
     setTimeout(()=>{
       const si = document.getElementById('searchInput'); if(si) si.value=val;
@@ -6475,7 +6475,7 @@ function _navGoSrv(i) {
   var item=_navDropSrvHits[i]; if(!item) return;
   var q=document.getElementById('navSearchInp').value;
   _clearNavSearch();
-  srvMat=''; srvFmt='all'; srvTask='all'; searchQ=q.toLowerCase(); currentMaterial='';
+  srvMat=''; _srvSyncMatUrl(''); srvFmt='all'; srvTask='all'; searchQ=q.toLowerCase(); currentMaterial='';
   navigate('services');
   setTimeout(function(){
     var si=document.getElementById('searchInput'); if(si) si.value=q;
@@ -6490,7 +6490,7 @@ function _navGoSrv(i) {
 function _navGoSrvAll() {
   var q=document.getElementById('navSearchInp').value.trim();
   _clearNavSearch();
-  srvMat=''; srvFmt='all'; srvTask='all'; searchQ=q.toLowerCase(); currentMaterial='';
+  srvMat=''; _srvSyncMatUrl(''); srvFmt='all'; srvTask='all'; searchQ=q.toLowerCase(); currentMaterial='';
   navigate('services');
   setTimeout(function(){var si=document.getElementById('searchInput');if(si)si.value=q;render();},80);
 }
@@ -6987,6 +6987,15 @@ window.addEventListener('popstate', e => {
     if (_btn) sampSwitchTab(_mat, _btn);
     return;
   }
+  if (_path.startsWith('/services/') || (_path === '/services' && currentPage === 'services' && srvMat && !location.search)) {
+    var _pm = _path.slice('/services/'.length).replace(/\/$/, '');
+    if (_path.startsWith('/services/') && !_SRV_MAT_SEO[_pm]) { /* невідомий матеріал — далі стандартна обробка */ }
+    else {
+      if (currentPage !== 'services') { var _keepUrl = location.pathname; _srvNoPush = true; try { navigate('services'); } finally { _srvNoPush = false; } try { history.replaceState({page:'services', mat:_SRV_MAT_SEO[_pm] ? _pm : ''}, '', _keepUrl); } catch(e){} }
+      _srvApplyMatFromUrl(_SRV_MAT_SEO[_pm] ? _pm : '');
+      return;
+    }
+  }
   if(e.state?.page === 'article' && e.state?.slug){
     navigateToArticle(e.state.slug);
   } else if(e.state?.page){
@@ -7206,7 +7215,7 @@ function sampFaqToggle(qEl) {
 }
 
 function goServices() {
-  srvMat=''; srvFmt='all'; srvTask='season'; searchQ='';
+  srvMat=''; _srvSyncMatUrl(''); srvFmt='all'; srvTask='season'; searchQ='';
   currentMaterial='';
   const si = document.getElementById('searchInput'); if(si) si.value='';
   navigate('services');
@@ -7221,7 +7230,7 @@ function goServices() {
 }
 
 function goServiceSearch(q) {
-  srvMat=''; srvFmt='all'; srvTask='all'; searchQ=q; currentMaterial='';
+  srvMat=''; _srvSyncMatUrl(''); srvFmt='all'; srvTask='all'; searchQ=q; currentMaterial='';
   navigate('services');
   setTimeout(()=>{
     const si = document.getElementById('searchInput'); if(si) si.value=q;
@@ -7233,6 +7242,48 @@ function goServiceSearch(q) {
   }, 50);
 }
 
+// ── Окремі адреси для матеріалів каталогу: /services/soil, /services/water ... ──
+var _SRV_MAT_SEO = {
+  soil:       {name:'Ґрунт',    title:'Аналіз ґрунту: агрохімічні пакети та окремі показники — LABA', desc:'Лабораторний аналіз ґрунту: агрохімічні чекапи, оцінка родючості, діагностика кислотності та окремі показники. Ціни, терміни, онлайн-замовлення з відбором проб — LABA.'},
+  fertilizer: {name:'Добрива',  title:'Аналіз добрив: склад, якість, вміст поживних речовин — LABA', desc:'Лабораторний аналіз добрив: аміачна селітра, карбамід, комплексні добрива та інші. Пакети та окремі показники, ціни й терміни, онлайн-замовлення — LABA.'},
+  water:      {name:'Вода',     title:'Аналіз води для поливу та фертигації — LABA', desc:'Лабораторний аналіз води для агробізнесу: пакети й окремі показники, у тому числі для фертигації. Ціни, терміни, онлайн-замовлення — LABA.'},
+  seeds:      {name:'Насіння',  title:'Аналіз насіння: лабораторні дослідження — LABA', desc:'Лабораторні дослідження насіння: пакети й окремі показники. Ціни, терміни, онлайн-замовлення з відбором проб — LABA.'},
+  grain:      {name:'Зерно',    title:'Аналіз зерна: лабораторні дослідження — LABA', desc:'Лабораторні дослідження зерна: пакети й окремі показники якості. Ціни, терміни, онлайн-замовлення — LABA.'},
+  plants:     {name:'Рослини',  title:'Аналіз рослин: елементний профіль — LABA', desc:'Лабораторний аналіз рослин: елементний профіль і живлення культури. Ціни, терміни, онлайн-замовлення з відбором проб — LABA.'}
+};
+var _srvNoPush = false;
+function _srvSetMeta(title, desc, path){
+  var base = 'https://laba.zemlerob.com.ua';
+  document.title = title;
+  var set = function(sel, attr, val){ var el = document.querySelector(sel); if(el) el.setAttribute(attr, val); };
+  set('#canonical-tag', 'href', base + path);
+  set('meta[name="description"]', 'content', desc);
+  set('meta[property="og:url"]', 'content', base + path);
+  set('meta[property="og:title"]', 'content', title);
+  set('meta[property="og:description"]', 'content', desc);
+  set('meta[name="twitter:title"]', 'content', title);
+  set('meta[name="twitter:description"]', 'content', desc);
+}
+// Адреса й метадані під обраний матеріал (mat='' — повернення до загального каталогу)
+function _srvSyncMatUrl(mat){
+  if(currentPage !== 'services') return;
+  var seo = _SRV_MAT_SEO[mat];
+  var path = seo ? '/services/' + mat : '/services';
+  if(seo) _srvSetMeta(seo.title, seo.desc, path);
+  else _srvSetMeta(_PAGE_TITLES['services'], _PAGE_DESCS['services'], path);
+  if(_srvNoPush) return;
+  if(location.pathname === path && !location.search) return;
+  try { history.pushState({page:'services', mat: seo ? mat : ''}, '', path); } catch(e){}
+}
+// Застосувати матеріал із адреси (без нового запису в історії)
+function _srvApplyMatFromUrl(mat){
+  _srvNoPush = true;
+  try {
+    if(_SRV_MAT_SEO[mat]){ if(srvMat !== mat) srvSetMat(mat); else _srvSyncMatUrl(mat); }
+    else if(srvMat){ srvSetMat(srvMat); }   // повторний клік знімає матеріал
+  } finally { _srvNoPush = false; }
+}
+
 function srvSetMat(mat, btn) {
   srvToggleMobileFilters(false);
   if(srvMat === mat) {
@@ -7242,6 +7293,7 @@ function srvSetMat(mat, btn) {
     const other = document.getElementById('otherMaterialState');
     if(other) other.classList.remove('show');
     renderTaskFilter(); render();
+    _srvSyncMatUrl('');
     return;
   }
   srvMat = mat; srvTask = ''; srvFmt = 'packages'; srvFmtChosen = false; ALL_TASKS = [];
@@ -7261,6 +7313,7 @@ function srvSetMat(mat, btn) {
   buildTasksFromGroups();
   renderTaskFilter();
   render();
+  _srvSyncMatUrl(mat);
 }
 
 function srvSetFmt(fmt, btn) {
@@ -7333,7 +7386,7 @@ function goSeasonal(){
   }, 50);
 }
 function goAllResearch(){
-  srvMat=''; srvFmt='all'; srvTask='all'; searchQ='';
+  srvMat=''; _srvSyncMatUrl(''); srvFmt='all'; srvTask='all'; searchQ='';
   document.querySelectorAll('.mat-btn,.fmt-tab').forEach(b=>b.classList.remove('active'));
   const si=document.getElementById('searchInput'); if(si) si.value='';
   navigate('services');
@@ -9539,6 +9592,11 @@ function showToast(msg,ms=2500){
       var _mat = path.slice('/sampling/'.length).replace(/\/$/, '') || 'soil';
       var _btn = document.querySelector('.samp-tab[data-mat="' + _mat + '"]');
       if(_btn) sampSwitchTab(_mat, _btn);
+    } else if (path.startsWith('/services/') && _SRV_MAT_SEO[path.slice('/services/'.length).replace(/\/$/, '')]) {
+      var _sm2 = path.slice('/services/'.length).replace(/\/$/, '');
+      navigate('services');
+      try { history.replaceState({page:'services', mat:_sm2}, '', '/services/' + _sm2); } catch(e){}
+      _srvApplyMatFromUrl(_sm2);
     } else if (path === '/services' || path === '/services/') {
       // navigate() перезаписує адресу на /services, тому читаємо ?card= ДО нього
       var _cardParam = new URLSearchParams(window.location.search).get('card');

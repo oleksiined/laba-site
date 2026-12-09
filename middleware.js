@@ -1,4 +1,4 @@
-export const config = { matcher: ['/', '/services', '/blog', '/sampling', '/order-sampling', '/methods', '/about', '/contacts', '/for-labs', '/contract'] };
+export const config = { matcher: ['/', '/services', '/services/:mat', '/blog', '/sampling', '/order-sampling', '/methods', '/about', '/contacts', '/for-labs', '/contract'] };
 
 const BASE = 'https://laba.zemlerob.com.ua';
 
@@ -15,6 +15,35 @@ const PAGE_META = {
   '/contract':       { img: 'og-contract.png',        title: 'Публічний договір (оферта) — LABA', desc: 'Умови замовлення, оплати, відбору й доставки зразків, скасування та повернення коштів сервісу LABA (ТОВ «ЗЕМЛЕРОБ ХАБ»).' },
 };
 
+// Окремі сторінки матеріалів каталогу (/services/<slug>). Тексти дублюють _SRV_MAT_SEO в index.html.
+const SUPABASE_URL = 'https://lczccbminjzefmmehntq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Axo6-4xZHWuXXlUY2zU5lA_lPbz2eFn';
+const MATERIALS = {
+  soil:       { id: 'MAT-01', name: 'Ґрунт',   title: 'Аналіз ґрунту: агрохімічні пакети та окремі показники — LABA', desc: 'Лабораторний аналіз ґрунту: агрохімічні чекапи, оцінка родючості, діагностика кислотності та окремі показники. Ціни, терміни, онлайн-замовлення з відбором проб — LABA.' },
+  fertilizer: { id: 'MAT-02', name: 'Добрива', title: 'Аналіз добрив: склад, якість, вміст поживних речовин — LABA', desc: 'Лабораторний аналіз добрив: аміачна селітра, карбамід, комплексні добрива та інші. Пакети та окремі показники, ціни й терміни, онлайн-замовлення — LABA.' },
+  water:      { id: 'MAT-06', name: 'Вода',    title: 'Аналіз води для поливу та фертигації — LABA', desc: 'Лабораторний аналіз води для агробізнесу: пакети й окремі показники, у тому числі для фертигації. Ціни, терміни, онлайн-замовлення — LABA.' },
+  seeds:      { id: 'MAT-04', name: 'Насіння', title: 'Аналіз насіння: лабораторні дослідження — LABA', desc: 'Лабораторні дослідження насіння: пакети й окремі показники. Ціни, терміни, онлайн-замовлення з відбором проб — LABA.' },
+  grain:      { id: 'MAT-05', name: 'Зерно',   title: 'Аналіз зерна: лабораторні дослідження — LABA', desc: 'Лабораторні дослідження зерна: пакети й окремі показники якості. Ціни, терміни, онлайн-замовлення — LABA.' },
+  plants:     { id: 'MAT-03', name: 'Рослини', title: 'Аналіз рослин: елементний профіль — LABA', desc: 'Лабораторний аналіз рослин: елементний профіль і живлення культури. Ціни, терміни, онлайн-замовлення з відбором проб — LABA.' }
+};
+
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function fetchPackages(materialId) {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 2500);
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/catalog_packages?select=name,slug,price,short_description&material_id=eq.${materialId}&or=(status.eq.active,status.is.null)&order=sort_order.asc.nullslast,package_id`,
+      { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, signal: ctrl.signal }
+    );
+    clearTimeout(t);
+    return r.ok ? await r.json() : [];
+  } catch (e) { return []; }
+}
+
+const matNav = () => '<nav><ul>' + Object.entries(MATERIALS).map(([k, m]) => `<li><a href="${BASE}/services/${k}">Аналіз: ${esc(m.name)}</a></li>`).join('') + '</ul></nav>';
+
 const BOT_UA = /bot|crawler|spider|facebookexternalhit|twitterbot|telegrambot|whatsapp|viber|slackbot|linkedinbot|discordbot|vkshare/i;
 
 export default async function middleware(request) {
@@ -22,16 +51,32 @@ export default async function middleware(request) {
   if (!BOT_UA.test(ua)) return;
 
   const url = new URL(request.url);
-  const meta = PAGE_META[url.pathname];
+  const pathname = url.pathname.replace(/\/$/, '') || '/';
+  const matSlug = pathname.startsWith('/services/') ? pathname.slice('/services/'.length) : '';
+  const mat = MATERIALS[matSlug];
+  if (matSlug && !mat) return;
+  const meta = mat ? { img: 'og-services.png', title: mat.title, desc: mat.desc } : PAGE_META[pathname];
   if (!meta) return;
 
+  // Контент для ботів: на сторінках матеріалів — перелік пакетів із посиланнями, на /services — посилання на матеріали
+  let body = '';
+  if (mat) {
+    const pk = await fetchPackages(mat.id);
+    body = `<h1>${esc(mat.title)}</h1><p>${esc(mat.desc)}</p>` +
+      (pk.length ? '<ul>' + pk.map((p) => `<li><a href="${BASE}/services?card=${encodeURIComponent(p.slug || '')}">${esc(p.name)}</a>${p.price ? ` — ${esc(p.price)} грн` : ''}${p.short_description ? `<br>${esc(p.short_description)}` : ''}</li>`).join('') + '</ul>' : '') +
+      `<p><a href="${BASE}/services">Усі дослідження</a></p>` + matNav();
+  } else if (pathname === '/services') {
+    body = `<h1>${esc(meta.title)}</h1><p>${esc(meta.desc)}</p>` + matNav();
+  }
+
   const imgUrl = `${BASE}/${meta.img}`;
-  const pageUrl = `${BASE}${url.pathname}`;
+  const pageUrl = `${BASE}${pathname === '/' ? '' : pathname}`;
 
   const html = `<!doctype html><html><head>
 <meta charset="UTF-8">
 <title>${meta.title}</title>
-<meta name="description" content="${meta.desc}">
+<meta name="description" content="${esc(meta.desc)}">
+<link rel="canonical" href="${pageUrl}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${pageUrl}">
 <meta property="og:title" content="${meta.title}">
@@ -44,7 +89,7 @@ export default async function middleware(request) {
 <meta name="twitter:title" content="${meta.title}">
 <meta name="twitter:description" content="${meta.desc}">
 <meta name="twitter:image" content="${imgUrl}">
-</head><body></body></html>`;
+</head><body>${body}</body></html>`;
 
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
