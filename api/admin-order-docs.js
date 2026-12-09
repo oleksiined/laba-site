@@ -12,7 +12,7 @@ module.exports = async function handler(req, res) {
   const body = readBody(req);
   const num = String((body && body.order_num) || '').toUpperCase();
   const invoice = !!(body && body.invoice), labels = !!(body && body.labels);
-  if (!/^L\d{6,8}$/.test(num)) return res.status(400).json({ ok: false, error: 'Некоректний номер замовлення' });
+  if (!/^[LF]\d{6,8}$/.test(num)) return res.status(400).json({ ok: false, error: 'Некоректний номер замовлення' });
   if (!invoice && !labels) return res.status(400).json({ ok: false, error: 'Не вибрано документи' });
   try {
     const rows = await sb('GET', 'orders?order_num=eq.' + encodeURIComponent(num) + '&select=*&limit=1');

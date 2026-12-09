@@ -71,7 +71,7 @@ module.exports = async function handler(req, res) {
   let body; try { body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body; } catch { return res.status(400).json({ ok: false, error: 'Invalid JSON' }); }
   body = body || {};
   const order = String(body.order || '').trim().toUpperCase();
-  if (!/^L\d{6,8}$/.test(order)) return res.status(400).json({ ok: false, error: 'Invalid order' });
+  if (!/^[LF]\d{6,8}$/.test(order)) return res.status(400).json({ ok: false, error: 'Invalid order' });
   const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
   if (!body.all && !ids.length) return res.status(400).json({ ok: false, error: 'Оберіть протоколи' });
   if (ids.length > 50 || ids.some(i => !UUID_RE.test(i))) return res.status(400).json({ ok: false, error: 'Invalid ids' });

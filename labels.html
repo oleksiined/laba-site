@@ -179,7 +179,7 @@
       var code = MAT_ALIAS[txt(s.material_code || s.material_id || s.materialId).toLowerCase()] || (MATERIALS[txt(s.material_code).toUpperCase()] ? txt(s.material_code).toUpperCase() : '');
       var id = txt(s.sample_id || s.num);
       var tag = 'Зразок ' + (i + 1) + (id ? ' (' + id + ')' : '');
-      if (!/^S\d{7,}$/.test(id)) errors.push(tag + ': немає коректного номера зразка LABA.');
+      if (!/^F?S\d{7,}$/.test(id)) errors.push(tag + ': немає коректного номера зразка LABA.');
       if (!code) errors.push(tag + ': не визначено матеріал за каталогом Materials.');
       var vals = s.values || {};
       return {

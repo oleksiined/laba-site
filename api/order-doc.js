@@ -32,7 +32,7 @@ module.exports = async function handler(r, res) {
   if (r.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const num = String(r.query.num || '').trim().toUpperCase();
   const doc = String(r.query.doc || '');
-  if (!/^L\d{6,8}$/.test(num) || !verifyOrderDocToken(num, String(r.query.t || ''))) {
+  if (!/^[LF]\d{6,8}$/.test(num) || !verifyOrderDocToken(num, String(r.query.t || ''))) {
     return doc === 'labels-data'
       ? res.status(403).json({ ok: false, error: 'Недійсне посилання' })
       : page(res, 403, 'Посилання недійсне', 'Перевірте, що посилання скопійовано повністю, або зверніться до LABA.');

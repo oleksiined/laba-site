@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
   const q = new URL('https://x' + (req.url || '/')).searchParams;
   const num = String(q.get('num') || '').trim().toUpperCase();
   const id = String(q.get('id') || '');
-  if (!/^L\d{6,8}$/.test(num) || !verifyProtocolToken(num, String(q.get('t') || ''))) {
+  if (!/^[LF]\d{6,8}$/.test(num) || !verifyProtocolToken(num, String(q.get('t') || ''))) {
     return page(res, 403, 'Посилання недійсне', 'Перевірте, що посилання скопійовано повністю, або зверніться до LABA.');
   }
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_KEY;
