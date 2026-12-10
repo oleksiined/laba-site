@@ -3693,6 +3693,24 @@ function closeMegaMenu() {
   document.body.style.overflow = '';
 }
 </script>
+<script>
+/* Клік по елементу з inline onclick до того, як виконались скрипти сайту: запам'ятовуємо й виконуємо після готовності (замість ReferenceError). */
+(function(){
+  window.__lbReady = false; var pending = null;
+  function onClick(e){
+    if (window.__lbReady) return;
+    var el = e.target && e.target.closest && e.target.closest('[onclick]');
+    if (!el) return;
+    e.preventDefault(); e.stopPropagation(); pending = el;
+  }
+  document.addEventListener('click', onClick, true);
+  window.__lbFlush = function(){
+    window.__lbReady = true;
+    document.removeEventListener('click', onClick, true);
+    if (pending && document.contains(pending)) { var el = pending; pending = null; try { el.click(); } catch(e){} }
+  };
+})();
+</script>
 <div id="welcomePromo" class="welcome-ov" role="dialog" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
     <button type="button" class="welcome-x" aria-label="Закрити" onclick="welcomeClose()">&times;</button>
@@ -17819,5 +17837,7 @@ function initForLabsPage() {
 })();
 </script>
 
+<script>/* після DOMContentLoaded-обробників сайту (initial route), щоб відтворений клік не перетерся стартовою навігацією */
+(function(){ function f(){ if (window.__lbFlush) window.__lbFlush(); } if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); })();</script>
 </body>
 </html>
