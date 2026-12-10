@@ -63,7 +63,7 @@ export default async function middleware(request) {
   if (mat) {
     const pk = await fetchPackages(mat.id);
     body = `<h1>${esc(mat.title)}</h1><p>${esc(mat.desc)}</p>` +
-      (pk.length ? '<ul>' + pk.map((p) => `<li><a href="${BASE}/services?card=${encodeURIComponent(p.slug || '')}">${esc(p.name)}</a>${p.price ? ` — ${esc(p.price)} грн` : ''}${p.short_description ? `<br>${esc(p.short_description)}` : ''}</li>`).join('') + '</ul>' : '') +
+      (pk.length ? '<ul>' + pk.map((p) => `<li><a href="${BASE}/services/${matSlug}?card=${encodeURIComponent(p.slug || '')}">${esc(p.name)}</a>${p.price ? ` — ${esc(p.price)} грн` : ''}${p.short_description ? `<br>${esc(p.short_description)}` : ''}</li>`).join('') + '</ul>' : '') +
       `<p><a href="${BASE}/services">Усі дослідження</a></p>` + matNav();
   } else if (pathname === '/services') {
     body = `<h1>${esc(meta.title)}</h1><p>${esc(meta.desc)}</p>` + matNav();

@@ -6995,6 +6995,8 @@ window.addEventListener('popstate', e => {
     else {
       if (currentPage !== 'services') { var _keepUrl = location.pathname; _srvNoPush = true; try { navigate('services'); } finally { _srvNoPush = false; } try { history.replaceState({page:'services', mat:_SRV_MAT_SEO[_pm] ? _pm : ''}, '', _keepUrl); } catch(e){} }
       _srvApplyMatFromUrl(_SRV_MAT_SEO[_pm] ? _pm : '');
+      var _pc = new URLSearchParams(location.search).get('card');
+      if(_pc) openCardBySlug(_pc);
       return;
     }
   }
@@ -7254,6 +7256,13 @@ var _SRV_MAT_SEO = {
   plants:     {name:'Рослини',  title:'Аналіз рослин: елементний профіль — LABA', desc:'Лабораторний аналіз рослин: елементний профіль і живлення культури. Ціни, терміни, онлайн-замовлення з відбором проб — LABA.'}
 };
 var _srvNoPush = false;
+// Адреса картки всередині її матеріалу: /services/soil?card=<slug> (невідомий матеріал → /services?card=<slug>)
+function _srvCardPath(slug, mat){
+  return (_SRV_MAT_SEO[mat] ? '/services/' + mat : '/services') + '?card=' + slug;
+}
+function _srvListPath(){
+  return (currentPage === 'services' && _SRV_MAT_SEO[srvMat]) ? '/services/' + srvMat : '/' + (currentPage === 'home' ? '' : currentPage);
+}
 function _srvSetMeta(title, desc, path){
   var base = 'https://laba.zemlerob.com.ua';
   document.title = title;
@@ -7624,11 +7633,13 @@ function toggleRowExpand(safeCode, forceOpen){
   // Оновлюємо URL hash для permalink (використовуємо slug з data-атрибуту)
   try {
     const slug=row.dataset.slug||safeCode;
+    const _cardMat=(_PKG_NAMES[safeCode]||{}).materialKey||'';
     if(row.classList.contains('expanded')){
-      if(forceOpen===true) history.replaceState({page: currentPage, card: slug}, '', '/services?card='+slug);
-      else history.pushState({page: currentPage, card: slug}, '', '/services?card='+slug);
+      const _cp=_srvCardPath(slug,_cardMat);
+      if(forceOpen===true) history.replaceState({page: currentPage, card: slug}, '', _cp);
+      else history.pushState({page: currentPage, card: slug}, '', _cp);
     } else {
-      history.pushState({page: currentPage}, '', '/' + (currentPage === 'home' ? '' : currentPage));
+      history.pushState({page: currentPage}, '', _srvListPath());
     }
   } catch(e){}
   // Синхронізуємо ширину чіпів до ширини рядка кнопок
@@ -9596,9 +9607,11 @@ function showToast(msg,ms=2500){
       if(_btn) sampSwitchTab(_mat, _btn);
     } else if (path.startsWith('/services/') && _SRV_MAT_SEO[path.slice('/services/'.length).replace(/\/$/, '')]) {
       var _sm2 = path.slice('/services/'.length).replace(/\/$/, '');
+      var _cardParam2 = new URLSearchParams(window.location.search).get('card');
       navigate('services');
       try { history.replaceState({page:'services', mat:_sm2}, '', '/services/' + _sm2); } catch(e){}
       _srvApplyMatFromUrl(_sm2);
+      if(_cardParam2) openCardBySlug(_cardParam2);
     } else if (path === '/services' || path === '/services/') {
       // navigate() перезаписує адресу на /services, тому читаємо ?card= ДО нього
       var _cardParam = new URLSearchParams(window.location.search).get('card');
