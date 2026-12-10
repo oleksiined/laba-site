@@ -3672,6 +3672,27 @@ main{flex:1}
 <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
 </head>
 <body>
+<script>
+/* ── Mega menu ── */
+function toggleMegaMenu() {
+  const menu = document.getElementById('megaMenu');
+  const overlay = document.getElementById('megaOverlay');
+  const btn = document.getElementById('megaMenuBtn');
+  if (!menu || !overlay || !btn) return; // клік до того, як розмітка меню розпарсена
+  if (menu.classList.contains('open')) {
+    closeMegaMenu();
+  } else {
+    menu.classList.add('open');
+    overlay.classList.add('open');
+    btn.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+}
+function closeMegaMenu() {
+  ['megaMenu','megaOverlay','megaMenuBtn'].forEach(function(id){ var el = document.getElementById(id); if (el) el.classList.remove('open'); });
+  document.body.style.overflow = '';
+}
+</script>
 <div id="welcomePromo" class="welcome-ov" role="dialog" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
     <button type="button" class="welcome-x" aria-label="Закрити" onclick="welcomeClose()">&times;</button>
@@ -6391,26 +6412,7 @@ const TASKS_BY_MAT = {
 // ═══════════════════════════════════════════════
 // NAVIGATION
 // ═══════════════════════════════════════════════
-/* ── Mega menu ── */
-function toggleMegaMenu() {
-  const menu = document.getElementById('megaMenu');
-  const overlay = document.getElementById('megaOverlay');
-  const btn = document.getElementById('megaMenuBtn');
-  if (menu.classList.contains('open')) {
-    closeMegaMenu();
-  } else {
-    menu.classList.add('open');
-    overlay.classList.add('open');
-    btn.classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-}
-function closeMegaMenu() {
-  document.getElementById('megaMenu').classList.remove('open');
-  document.getElementById('megaOverlay').classList.remove('open');
-  document.getElementById('megaMenuBtn').classList.remove('open');
-  document.body.style.overflow = '';
-}
+/* Mega menu: toggleMegaMenu/closeMegaMenu визначені в раннішому <script> одразу після <body> */
 let _navDropSrvHits = [];
 let _navDropMcatHits = [];
 
