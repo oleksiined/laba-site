@@ -13368,8 +13368,16 @@ function ncf_downloadInvoice(saveOnly) {
 
   // ── Покупець ────────────────────────────────────────────────
   let buyerLines = [];
+  const normalizeCompanyName = (n) => {
+    if (!n) return n;
+    return n.replace(/^(ТОВ\s*[«"])\s*ТОВ\s+/i, '$1')
+            .replace(/^(ПрАТ\s*[«"])\s*ПрАТ\s+/i, '$1')
+            .replace(/^(АТ\s*[«"])\s*АТ\s+/i, '$1')
+            .replace(/^(ПП\s*[«"])\s*ПП\s+/i, '$1')
+            .replace(/^ФОП\s+ФОП\s+/i, 'ФОП ');
+  };
   if (NCO.payerType === 'legal') {
-    buyerLines.push({ text: NCO.legal.company || '—', bold: true, fontSize: 9 });
+    buyerLines.push({ text: normalizeCompanyName(NCO.legal.company) || '—', bold: true, fontSize: 9 });
     if (NCO.legal.edrpou) buyerLines.push({ text: 'Код за ЄДРПОУ / ІПН: ' + NCO.legal.edrpou, fontSize: 8, color: '#000' });
     if (NCO.legal.address) buyerLines.push({ text: 'Адреса: ' + NCO.legal.address, fontSize: 8, color: '#000' });
   } else if (NCO.payerType === 'fop') {
@@ -13740,10 +13748,18 @@ function ncf_downloadAct() {
   };
 
   // ── Покупець ────────────────────────────────────────────────
+  const normCompany = (n) => {
+    if (!n) return n;
+    return n.replace(/^(ТОВ\s*[«"])\s*ТОВ\s+/i, '$1')
+            .replace(/^(ПрАТ\s*[«"])\s*ПрАТ\s+/i, '$1')
+            .replace(/^(АТ\s*[«"])\s*АТ\s+/i, '$1')
+            .replace(/^(ПП\s*[«"])\s*ПП\s+/i, '$1')
+            .replace(/^ФОП\s+ФОП\s+/i, 'ФОП ');
+  };
   let buyerLines = [];
   let buyerName = '';
   if (NCO.payerType === 'legal') {
-    buyerName = NCO.legal.company || '—';
+    buyerName = normCompany(NCO.legal.company) || '—';
     buyerLines.push({ text: buyerName, bold: true, fontSize: 9 });
     if (NCO.legal.edrpou) buyerLines.push({ text: 'Код за ЄДРПОУ / ІПН: ' + NCO.legal.edrpou, fontSize: 8, color: '#000' });
     if (NCO.legal.address) buyerLines.push({ text: 'Адреса: ' + NCO.legal.address, fontSize: 8, color: '#000' });
