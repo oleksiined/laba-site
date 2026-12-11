@@ -13727,7 +13727,7 @@ function ncf_downloadAct() {
 
   const o = window._ncfOrder || {};
   const orderNum  = o.num  || 'L26000000';
-  const actDate   = o.date || new Date().toLocaleDateString('uk-UA');
+  const actDate   = new Date().toLocaleDateString('uk-UA');
   const total = o.total || (NCO.pkgSum + NCO.addSum - NCO.promoDiscount);
 
   const SELLER = {
