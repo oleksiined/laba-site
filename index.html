@@ -11450,6 +11450,8 @@ function nc_cancelPromo() {
 }
 let _welcomeTried = false;
 async function nc_autoWelcome(tt) {
+  try { localStorage.removeItem('laba_welcome_code'); } catch(e) {}
+  return;
   if (_welcomeTried || NC_S.promo || !tt || !tt.sub) return;
   let code = '';
   try { code = localStorage.getItem('laba_welcome_code') || ''; } catch(e) {}
@@ -17483,6 +17485,8 @@ function initForLabsPage() {
     }
   }
   function init(){
+    try { localStorage.removeItem(K_CODE); } catch(e) {}
+    return;
     if (!eligibleLocal()) return;
     // Серверна перевірка: чи не оформлювали замовлення з цього IP. При збої — показуємо.
     try {
