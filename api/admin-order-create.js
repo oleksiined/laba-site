@@ -36,7 +36,7 @@ async function saveDraft(body, res) {
     return res.status(400).json({ ok: false, error: 'Некоректні дані чернетки' });
   }
   const c = payload.client || {};
-  const title = A.str(c.name || c.contact || 'Без клієнта', 120);
+  const title = (payload.kind === 'field' ? 'Авт. відбір · ' : '') + A.str(c.name || c.contact || 'Без клієнта', 120);
   const row = { title, payload, created_by: A.str(body.created_by, 120) || null, updated_at: new Date().toISOString() };
   let saved;
   if (body.draft_id) {
@@ -54,6 +54,7 @@ async function createOrder(body, res) {
   const rowsIn = plan ? A.planRows(plan) : (Array.isArray(body.rows) ? body.rows : []);
   const sendInvoice = !!body.send_invoice;
   const sendLabels = !!body.send_labels;
+  const kind = body.kind === 'field' ? 'field' : 'lab';
   const client = A.validateClient(body.client, { needEmail: sendInvoice || sendLabels }, fields);
 
   if (!/^[0-9a-f-]{16,64}$/i.test(String(body.request_id || ''))) return res.status(400).json({ ok: false, error: 'Відсутній ідентифікатор запиту' });
@@ -130,10 +131,10 @@ async function createOrder(body, res) {
     payment_details: { method, received_amount: paid > 0 ? paid : null, received_at: paid > 0 ? paidAt : null },
     manager, manager_note: A.str(body.manager_note, 2000) || null,
     created_by: A.str(body.created_by, 120) || manager,
-    source: 'admin',
+    source: kind === 'field' ? 'admin_field' : 'admin',
   };
 
-  const result = await sb('POST', 'rpc/admin_create_order', { p: { request_id: body.request_id, created_by: order.created_by, order } });
+  const result = await sb('POST', 'rpc/admin_create_order', { p: { request_id: body.request_id, created_by: order.created_by, kind, order } });
   if (!result || result.ok === false) return res.status(500).json({ ok: false, error: (result && result.error) || 'Не вдалося створити замовлення' });
 
   if (body.draft_id && !result.duplicate) {

@@ -40,8 +40,8 @@ function parseProtocolText(text) {
 
   const out = {
     protocol_num: /^[0-9A-Za-z\-\/]{2,20}$/.test(protocolNum) ? protocolNum : '',
-    parsed_sample_id: /^S\d{7,}$/.test(sampleId) ? sampleId : '',
-    order_num: /^L\d{6,}$/.test(orderNum) ? orderNum : '',
+    parsed_sample_id: /^F?S\d{7,}$/.test(sampleId) ? sampleId : '',
+    order_num: /^[LF]\d{6,}$/.test(orderNum) ? orderNum : '',
     analysis_date: ISO(analysisDate),
     sampling_date: ISO(samplingDate),
     received_date: ISO(receivedDate),
