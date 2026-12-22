@@ -6,6 +6,9 @@
     "api/sync-catalog.js": {
       "maxDuration": 30
     },
+    "api/privat-sync.js": {
+      "maxDuration": 60
+    },
     "api/protocol-intake.js": {
       "maxDuration": 30
     }
@@ -14,6 +17,10 @@
     {
       "path": "/api/sync-catalog",
       "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/privat-sync",
+      "schedule": "*/10 * * * *"
     }
   ],
   "headers": [
