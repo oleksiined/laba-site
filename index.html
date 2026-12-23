@@ -9723,7 +9723,10 @@ function showToast(msg,ms=2500){
       localStorage.removeItem('laba_liqpay_order');
     } catch(_){ window._ncfOrder = { num: _liqpayPaid }; }
     window._ncfPaidViaLiqpay = true;
-    window.addEventListener('load', function(){ if (typeof ncf_show === 'function') ncf_show(); });
+    window.addEventListener('load', function(){
+      if (window._ncfOrder && window._ncfOrder.nco) Object.assign(NCO, window._ncfOrder.nco);
+      if (typeof ncf_show === 'function') ncf_show();
+    });
   } else {
     // Defer hash navigation so it runs after all IIFE init code completes
     // (prevents content being overwritten by subsequent init steps)
@@ -12599,7 +12602,7 @@ const NCO = {
   payerType: 'legal',
   legal: { company:'', edrpou:'', ipn:'', address:'', sameRecipient:true },
   fop:   { name:'', rnokpp:'', address:'', sameRecipient:true },
-  person:{ sameRecipient:true },
+  person:{ rnokpp:'', sameRecipient:true },
   recipient: { name:'', phone:'' },
   payment: 'invoice',
   sendDocs: true,
@@ -12666,6 +12669,11 @@ function renderPayerFields() {
 <div class="info-row" style="margin-bottom:0">
   <div class="info-ic">i</div>
   <span>Рахунок буде оформлено на ім'я фізичної особи відповідно до контактних даних вище.</span>
+</div>
+<div class="field" style="margin:14px 0">
+  <label class="field-label">РНОКПП (ІПН)<span class="req">*</span></label>
+  <input class="field-input" type="text" id="f-person-rnokpp" value="${NCO.person.rnokpp||''}" placeholder="1234567890"
+         maxlength="10" inputmode="numeric" onblur="validateRnokpp(this)" oninput="this.value=this.value.replace(/\D/g,'');NCO.person.rnokpp=this.value">
 </div>
 <label class="cb-field">
   <input type="checkbox" ${NCO.person.sameRecipient ? 'checked' : ''} onchange="NCO.person.sameRecipient=this.checked;renderRecipient()">
@@ -12940,6 +12948,12 @@ function validateEdrpou(inp) {
 }
 
 
+function validateRnokpp(inp) {
+  const ok = /^\d{10}$/.test(inp.value.trim());
+  inp.classList.toggle('err', !ok);
+  return ok;
+}
+
 async function submitOrder() {
   // Guard against double-click / double-call
   if (window._ncSubmitting) return;
@@ -12964,6 +12978,8 @@ async function submitOrder() {
   if (name  && !validateReq(name))   valid = false;
   if (phone && !validatePhone(phone)) valid = false;
   if (email && !validateEmail(email)) valid = false;
+  const personIpn = document.getElementById('f-person-rnokpp');
+  if (NCO.payerType === 'person' && personIpn && !validateRnokpp(personIpn)) valid = false;
   if (!valid) { toast('Заповніть обов\'язкові поля'); _resetBtns(); return; }
   // Generate order number L26XXXX and sample numbers — fetch in parallel
   const now = new Date();
@@ -13053,7 +13069,8 @@ async function submitOrder() {
       edrpou:         NCO.payerType === 'legal' ? (NCO.legal.edrpou || '') : '',
       ipn:            NCO.payerType === 'legal' ? (NCO.legal.ipn || '') : '',
       legalAddress:   NCO.payerType === 'legal' ? (NCO.legal.address || '') : '',
-      rnokpp:         NCO.payerType === 'fop'   ? (NCO.fop.rnokpp || '') : '',
+      rnokpp:         NCO.payerType === 'fop'   ? (NCO.fop.rnokpp || '')
+                    : NCO.payerType === 'person' ? (NCO.person.rnokpp || '') : '',
       sendDocs:       NCO.sendDocs ?? true,
       accountingEmail: NCO.accountingEmail || '',
     },
@@ -13185,7 +13202,7 @@ async function submitOrder() {
           form.appendChild(inp);
         });
         document.body.appendChild(form);
-        try { localStorage.setItem('laba_liqpay_order', JSON.stringify(window._ncfOrder || {})); } catch(_){}
+        try { localStorage.setItem('laba_liqpay_order', JSON.stringify({ ...(window._ncfOrder || {}), nco: NCO })); } catch(_){}
         if (typeof posthog !== 'undefined') posthog.capture('order_payment_started', { order_num: orderNum, total: grand });
         form.submit();
         return; // Don't show confirm page — LiqPay handles redirect
@@ -13401,6 +13418,7 @@ function ncf_downloadInvoice(saveOnly) {
     const nm = (NCO.person && NCO.person.name) || (NCO.recipient && NCO.recipient.name) || (o.clientName || '');
     buyerLines.push({ text: nm || '—', bold: true, fontSize: 9 });
     const ph = (NCO.person && NCO.person.phone) || (NCO.recipient && NCO.recipient.phone) || '';
+    if (NCO.person.rnokpp) buyerLines.push({ text: 'РНОКПП (ІПН): ' + NCO.person.rnokpp, fontSize: 8, color: '#000' });
     if (ph) buyerLines.push({ text: ph, fontSize: 8, color: '#000' });
     if (o.email) buyerLines.push({ text: o.email, fontSize: 8, color: '#000' });
   }
@@ -13786,6 +13804,7 @@ function ncf_downloadAct() {
     buyerName = nm || '—';
     buyerLines.push({ text: buyerName, bold: true, fontSize: 9 });
     const ph = (NCO.person && NCO.person.phone) || (NCO.recipient && NCO.recipient.phone) || '';
+    if (NCO.person.rnokpp) buyerLines.push({ text: 'РНОКПП (ІПН): ' + NCO.person.rnokpp, fontSize: 8, color: '#000' });
     if (ph) buyerLines.push({ text: ph, fontSize: 8, color: '#000' });
     if (o.email) buyerLines.push({ text: o.email, fontSize: 8, color: '#000' });
   }
@@ -16099,7 +16118,8 @@ function os5SwitchPayer(type) {
     fields.innerHTML = '<div class="os-form-group" style="margin-bottom:12px"><div class="os-form-label">ПІБ підприємця</div><input class="os-form-input" id="os5-company" placeholder="Петренко Іван Васильович"></div>'
       + '<div class="os-form-group"><div class="os-form-label">РНОКПП / ІПН</div><input class="os-form-input" id="os5-edrpou" placeholder="1234567890" maxlength="10"></div>';
   } else {
-    fields.innerHTML = '<div class="os-form-group"><div class="os-form-label">ПІБ</div><input class="os-form-input" id="os5-company" placeholder="Петренко Іван Васильович"></div>';
+    fields.innerHTML = '<div class="os-form-group"><div class="os-form-label">ПІБ</div><input class="os-form-input" id="os5-company" placeholder="Петренко Іван Васильович"></div>'
+      + '<div class="os-form-group" style="margin-top:12px"><div class="os-form-label">РНОКПП / ІПН</div><input class="os-form-input" id="os5-edrpou" placeholder="1234567890" maxlength="10" inputmode="numeric"></div>';
   }
 }
 
@@ -16237,6 +16257,9 @@ function osSubmitOrder() {
     var rnokppVal = (document.getElementById('os5-edrpou')||{}).value || '';
     if (!compVal.trim()) { var el = document.getElementById('os5-company'); if(el){el.focus();el.style.borderColor='var(--red)';} alert('Вкажіть ПІБ підприємця'); return; }
     if (!rnokppVal.trim()) { var el = document.getElementById('os5-edrpou'); if(el){el.focus();el.style.borderColor='var(--red)';} alert('Вкажіть РНОКПП / ІПН'); return; }
+  } else {
+    var ipnEl = document.getElementById('os5-edrpou');
+    if (!/^\d{10}$/.test(((ipnEl||{}).value || '').trim())) { if(ipnEl){ipnEl.focus();ipnEl.style.borderColor='var(--red)';} alert('Вкажіть РНОКПП / ІПН (10 цифр)'); return; }
   }
 
   // Collect totals
@@ -16478,6 +16501,7 @@ function osf_downloadInvoice() {
     if (rec.payer_edrpou) buyerLines.push({ text: 'РНОКПП: ' + rec.payer_edrpou, fontSize: 8, color: '#333' });
   } else {
     buyerLines.push({ text: rec.payer_company || rec.contact_name || '—', bold: true, fontSize: 9, color: '#000' });
+    if (rec.payer_edrpou) buyerLines.push({ text: 'РНОКПП (ІПН): ' + rec.payer_edrpou, fontSize: 8, color: '#333' });
   }
   if (rec.contact_name) buyerLines.push({ text: 'Контактна особа: ' + rec.contact_name, fontSize: 8, color: '#333' });
   if (rec.contact_phone) buyerLines.push({ text: 'Тел.: ' + rec.contact_phone, fontSize: 8, color: '#333' });
