@@ -12658,7 +12658,7 @@ function renderPayerFields() {
   <div class="field">
     <label class="field-label">РНОКПП (ІПН)<span class="req">*</span></label>
     <input class="field-input" type="text" id="f-rnokpp" value="${NCO.fop.rnokpp}" placeholder="1234567890"
-           maxlength="10" inputmode="numeric" onblur="validateReq(this)" oninput="this.value=this.value.replace(/\D/g,'');NCO.fop.rnokpp=this.value">
+           maxlength="10" inputmode="numeric" onblur="validateRnokpp(this)" oninput="this.value=this.value.replace(/\D/g,'');NCO.fop.rnokpp=this.value">
   </div>
 </div>
 
@@ -12978,8 +12978,15 @@ async function submitOrder() {
   if (name  && !validateReq(name))   valid = false;
   if (phone && !validatePhone(phone)) valid = false;
   if (email && !validateEmail(email)) valid = false;
-  const personIpn = document.getElementById('f-person-rnokpp');
-  if (NCO.payerType === 'person' && personIpn && !validateRnokpp(personIpn)) valid = false;
+  const payerChecks = {
+    legal:  [['f-company', validateReq], ['f-edrpou', validateEdrpou]],
+    fop:    [['f-fop-name', validateReq], ['f-rnokpp', validateRnokpp]],
+    person: [['f-person-rnokpp', validateRnokpp]],
+  }[NCO.payerType] || [];
+  payerChecks.forEach(([id, check]) => {
+    const inp = document.getElementById(id);
+    if (inp && !check(inp)) valid = false;
+  });
   if (!valid) { toast('Заповніть обов\'язкові поля'); _resetBtns(); return; }
   // Generate order number L26XXXX and sample numbers — fetch in parallel
   const now = new Date();
