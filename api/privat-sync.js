@@ -62,6 +62,8 @@ async function incoming() {
   for (let page = 0; page < 20; page++) {
     const q = new URLSearchParams({ startDate: bankDate(Date.now() - DAYS_BACK * 86400000), limit: '100' });
     if (process.env.PRIVAT_ACC) q.set('acc', process.env.PRIVAT_ACC);
+    // потрібен лише для групових токенів (група ФОП)
+    if (process.env.PRIVAT_ID) q.set('id', process.env.PRIVAT_ID);
     if (followId) q.set('followId', followId);
     const res = await request(`https://acp.privatbank.ua/api/statements/transactions?${q}`, {
       headers: { 'User-Agent': 'laba-zemlerob', 'token': process.env.PRIVAT_API_TOKEN, 'Content-Type': 'application/json;charset=utf8' },
