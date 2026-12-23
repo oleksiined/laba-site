@@ -218,7 +218,9 @@ function validateClient(c, opts, fields) {
   if (type === 'person') {
     if (!out.name) fields['client.name'] = 'Вкажіть ПІБ';
     out.payer_type = 'private';
-    out.company = null; out.edrpou = null; out.rnokpp = null;
+    const ipn = digits(c.code);
+    if (ipn.length !== 10) fields['client.code'] = 'РНОКПП (ІПН) — 10 цифр';
+    out.company = null; out.edrpou = null; out.rnokpp = ipn || null;
     out.person = out.name;
   } else {
     const code = digits(c.code);

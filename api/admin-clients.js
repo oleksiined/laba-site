@@ -16,7 +16,8 @@ async function loadClients() {
     const pk = phoneKey(o.phone);
     const key = code ? 'c' + code : (pk ? 'p' + pk : 'n' + String(o.name || '').toLowerCase());
     if (!map.has(key)) {
-      const isCompany = !!(o.company || code);
+      const isPerson = o.payer_type === 'private' || o.payer_type === 'person';
+      const isCompany = !isPerson && !!(o.company || code);
       map.set(key, {
         type: isCompany ? 'company' : 'person',
         name: o.company || o.name || '',
